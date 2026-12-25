@@ -1,0 +1,71 @@
+fold,model,parameters,inner_mae,selected
+1,Elastic Net,"{""genes"": 500, ""alpha"": 0.015, ""l1_ratio"": 0.5}",1.0281061400155842,False
+1,Elastic Net,"{""genes"": 1500, ""alpha"": 0.015, ""l1_ratio"": 0.5}",1.0698330878739448,False
+1,Elastic Net,"{""genes"": 1500, ""alpha"": 0.04, ""l1_ratio"": 0.5}",0.9746207848429914,True
+1,Elastic Net,"{""genes"": 4000, ""alpha"": 0.02, ""l1_ratio"": 0.25}",1.0634133617588162,False
+1,Ridge,"{""genes"": 1000, ""alpha"": 350}",0.9399064295235794,True
+1,Ridge,"{""genes"": 4000, ""alpha"": 700}",0.9539841100316946,False
+1,Ridge,"{""genes"": 4000, ""alpha"": 1600}",0.9482297357496873,False
+1,Random Forest,"{""genes"": 300, ""min_samples_leaf"": 2, ""max_features"": 0.2}",0.9760942334962966,True
+1,Random Forest,"{""genes"": 800, ""min_samples_leaf"": 3, ""max_features"": ""sqrt""}",1.0313794433129253,False
+1,XGBoost,"{""genes"": 250, ""max_depth"": 2}",0.9471154644966228,False
+1,XGBoost,"{""genes"": 550, ""max_depth"": 3}",0.9083043639508519,True
+1,Averaging ensemble,"{""Elastic Net"": 0.25, ""Ridge"": 0.25, ""Random Forest"": 0.25, ""XGBoost"": 0.25}",0.901159437843612,False
+1,Averaging ensemble,"{""Elastic Net"": 0.35, ""Ridge"": 0.35, ""Random Forest"": 0.15, ""XGBoost"": 0.15}",0.9089592629280228,False
+1,Averaging ensemble,"{""Elastic Net"": 0.2, ""Ridge"": 0.2, ""Random Forest"": 0.25, ""XGBoost"": 0.35}",0.898709971986903,True
+2,Elastic Net,"{""genes"": 500, ""alpha"": 0.015, ""l1_ratio"": 0.5}",0.999464334817038,False
+2,Elastic Net,"{""genes"": 1500, ""alpha"": 0.015, ""l1_ratio"": 0.5}",1.019524143535832,False
+2,Elastic Net,"{""genes"": 1500, ""alpha"": 0.04, ""l1_ratio"": 0.5}",0.9259724456867663,True
+2,Elastic Net,"{""genes"": 4000, ""alpha"": 0.02, ""l1_ratio"": 0.25}",1.0317312530237859,False
+2,Ridge,"{""genes"": 1000, ""alpha"": 350}",0.8949445176110711,True
+2,Ridge,"{""genes"": 4000, ""alpha"": 700}",0.9240905569395678,False
+2,Ridge,"{""genes"": 4000, ""alpha"": 1600}",0.9174111753682913,False
+2,Random Forest,"{""genes"": 300, ""min_samples_leaf"": 2, ""max_features"": 0.2}",0.9562776232416446,True
+2,Random Forest,"{""genes"": 800, ""min_samples_leaf"": 3, ""max_features"": ""sqrt""}",0.9884232894450883,False
+2,XGBoost,"{""genes"": 250, ""max_depth"": 2}",0.9286830048660206,False
+2,XGBoost,"{""genes"": 550, ""max_depth"": 3}",0.9062827770562008,True
+2,Averaging ensemble,"{""Elastic Net"": 0.25, ""Ridge"": 0.25, ""Random Forest"": 0.25, ""XGBoost"": 0.25}",0.8787684982688655,False
+2,Averaging ensemble,"{""Elastic Net"": 0.35, ""Ridge"": 0.35, ""Random Forest"": 0.15, ""XGBoost"": 0.15}",0.8782642263462922,True
+2,Averaging ensemble,"{""Elastic Net"": 0.2, ""Ridge"": 0.2, ""Random Forest"": 0.25, ""XGBoost"": 0.35}",0.8798511635491939,False
+3,Elastic Net,"{""genes"": 500, ""alpha"": 0.015, ""l1_ratio"": 0.5}",0.9700116810502071,False
+3,Elastic Net,"{""genes"": 1500, ""alpha"": 0.015, ""l1_ratio"": 0.5}",1.0049935289850924,False
+3,Elastic Net,"{""genes"": 1500, ""alpha"": 0.04, ""l1_ratio"": 0.5}",0.9147060642451051,True
+3,Elastic Net,"{""genes"": 4000, ""alpha"": 0.02, ""l1_ratio"": 0.25}",1.0286076432725026,False
+3,Ridge,"{""genes"": 1000, ""alpha"": 350}",0.9021630668254417,True
+3,Ridge,"{""genes"": 4000, ""alpha"": 700}",0.9169007654097177,False
+3,Ridge,"{""genes"": 4000, ""alpha"": 1600}",0.9119773743179079,False
+3,Random Forest,"{""genes"": 300, ""min_samples_leaf"": 2, ""max_features"": 0.2}",0.9554753936901451,True
+3,Random Forest,"{""genes"": 800, ""min_samples_leaf"": 3, ""max_features"": ""sqrt""}",0.994526743272482,False
+3,XGBoost,"{""genes"": 250, ""max_depth"": 2}",0.9184695206704773,False
+3,XGBoost,"{""genes"": 550, ""max_depth"": 3}",0.9026922712369561,True
+3,Averaging ensemble,"{""Elastic Net"": 0.25, ""Ridge"": 0.25, ""Random Forest"": 0.25, ""XGBoost"": 0.25}",0.871709279808603,False
+3,Averaging ensemble,"{""Elastic Net"": 0.35, ""Ridge"": 0.35, ""Random Forest"": 0.15, ""XGBoost"": 0.15}",0.8716728971641919,True
+3,Averaging ensemble,"{""Elastic Net"": 0.2, ""Ridge"": 0.2, ""Random Forest"": 0.25, ""XGBoost"": 0.35}",0.8737057219740201,False
+4,Elastic Net,"{""genes"": 500, ""alpha"": 0.015, ""l1_ratio"": 0.5}",1.087213875341655,False
+4,Elastic Net,"{""genes"": 1500, ""alpha"": 0.015, ""l1_ratio"": 0.5}",1.0802996100810571,False
+4,Elastic Net,"{""genes"": 1500, ""alpha"": 0.04, ""l1_ratio"": 0.5}",0.9771059391575866,True
+4,Elastic Net,"{""genes"": 4000, ""alpha"": 0.02, ""l1_ratio"": 0.25}",1.0304817008356058,False
+4,Ridge,"{""genes"": 1000, ""alpha"": 350}",0.9535095341344365,True
+4,Ridge,"{""genes"": 4000, ""alpha"": 700}",0.9768530088647097,False
+4,Ridge,"{""genes"": 4000, ""alpha"": 1600}",0.9714359943911319,False
+4,Random Forest,"{""genes"": 300, ""min_samples_leaf"": 2, ""max_features"": 0.2}",0.9751785673910278,True
+4,Random Forest,"{""genes"": 800, ""min_samples_leaf"": 3, ""max_features"": ""sqrt""}",1.0208583326874383,False
+4,XGBoost,"{""genes"": 250, ""max_depth"": 2}",0.9455222077841423,False
+4,XGBoost,"{""genes"": 550, ""max_depth"": 3}",0.9210938514958957,True
+4,Averaging ensemble,"{""Elastic Net"": 0.25, ""Ridge"": 0.25, ""Random Forest"": 0.25, ""XGBoost"": 0.25}",0.910249090940016,False
+4,Averaging ensemble,"{""Elastic Net"": 0.35, ""Ridge"": 0.35, ""Random Forest"": 0.15, ""XGBoost"": 0.15}",0.9180634110328751,False
+4,Averaging ensemble,"{""Elastic Net"": 0.2, ""Ridge"": 0.2, ""Random Forest"": 0.25, ""XGBoost"": 0.35}",0.9077069047676051,True
+5,Elastic Net,"{""genes"": 500, ""alpha"": 0.015, ""l1_ratio"": 0.5}",1.08475724965498,False
+5,Elastic Net,"{""genes"": 1500, ""alpha"": 0.015, ""l1_ratio"": 0.5}",1.1305032929603063,False
+5,Elastic Net,"{""genes"": 1500, ""alpha"": 0.04, ""l1_ratio"": 0.5}",1.0102430492202876,True
+5,Elastic Net,"{""genes"": 4000, ""alpha"": 0.02, ""l1_ratio"": 0.25}",1.0683768807172023,False
+5,Ridge,"{""genes"": 1000, ""alpha"": 350}",0.9507304176901911,True
+5,Ridge,"{""genes"": 4000, ""alpha"": 700}",0.9718529062252627,False
+5,Ridge,"{""genes"": 4000, ""alpha"": 1600}",0.9618596429803912,False
+5,Random Forest,"{""genes"": 300, ""min_samples_leaf"": 2, ""max_features"": 0.2}",1.0013869416308203,True
+5,Random Forest,"{""genes"": 800, ""min_samples_leaf"": 3, ""max_features"": ""sqrt""}",1.0409122110697442,False
+5,XGBoost,"{""genes"": 250, ""max_depth"": 2}",0.9745739365163133,False
+5,XGBoost,"{""genes"": 550, ""max_depth"": 3}",0.9455322028705672,True
+5,Averaging ensemble,"{""Elastic Net"": 0.25, ""Ridge"": 0.25, ""Random Forest"": 0.25, ""XGBoost"": 0.25}",0.9308774198130578,False
+5,Averaging ensemble,"{""Elastic Net"": 0.35, ""Ridge"": 0.35, ""Random Forest"": 0.15, ""XGBoost"": 0.15}",0.9355086624702371,False
+5,Averaging ensemble,"{""Elastic Net"": 0.2, ""Ridge"": 0.2, ""Random Forest"": 0.25, ""XGBoost"": 0.35}",0.9297397881089131,True

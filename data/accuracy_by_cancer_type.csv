@@ -1,0 +1,253 @@
+method,cancer_type,n,correct,accuracy
+Cancer type only,Acute Myeloid Leukemia,29,27,0.9310344827586207
+Cancer type only,B-Cell Non-Hodgkin's Lymphoma,37,35,0.9459459459459459
+Cancer type only,B-Lymphoblastic Leukemia,20,20,1.0
+Cancer type only,Biliary Tract Carcinoma,4,4,1.0
+Cancer type only,Bladder Carcinoma,18,14,0.7777777777777778
+Cancer type only,Breast Carcinoma,51,36,0.7058823529411765
+Cancer type only,Burkitt's Lymphoma,13,12,0.9230769230769231
+Cancer type only,Cervical Carcinoma,13,10,0.7692307692307693
+Cancer type only,Chondrosarcoma,6,0,0.0
+Cancer type only,Chronic Myelogenous Leukemia,10,10,1.0
+Cancer type only,Colorectal Carcinoma,48,34,0.7083333333333334
+Cancer type only,Endometrial Carcinoma,10,3,0.3
+Cancer type only,Esophageal Carcinoma,9,9,1.0
+Cancer type only,Esophageal Squamous Cell Carcinoma,26,19,0.7307692307692307
+Cancer type only,Ewing's Sarcoma,23,16,0.6956521739130435
+Cancer type only,Gastric Carcinoma,28,18,0.6428571428571429
+Cancer type only,Glioblastoma,36,18,0.5
+Cancer type only,Glioma,14,11,0.7857142857142857
+Cancer type only,Head and Neck Carcinoma,17,6,0.35294117647058826
+Cancer type only,Hepatocellular Carcinoma,15,11,0.7333333333333333
+Cancer type only,Hodgkin's Lymphoma,6,6,1.0
+Cancer type only,Kidney Carcinoma,32,21,0.65625
+Cancer type only,Melanoma,54,36,0.6666666666666666
+Cancer type only,Mesothelioma,7,4,0.5714285714285714
+Cancer type only,Neuroblastoma,31,25,0.8064516129032258
+Cancer type only,Non-Cancerous,7,6,0.8571428571428571
+Cancer type only,Non-Small Cell Lung Carcinoma,84,65,0.7738095238095238
+Cancer type only,Oral Cavity Carcinoma,23,16,0.6956521739130435
+Cancer type only,Osteosarcoma,11,5,0.45454545454545453
+Cancer type only,Other Blood Cancers,7,7,1.0
+Cancer type only,Other Sarcomas,15,8,0.5333333333333333
+Cancer type only,Other Solid Cancers,31,23,0.7419354838709677
+Cancer type only,Ovarian Carcinoma,40,23,0.575
+Cancer type only,Pancreatic Carcinoma,30,29,0.9666666666666667
+Cancer type only,Plasma Cell Myeloma,15,12,0.8
+Cancer type only,Prostate Carcinoma,5,0,0.0
+Cancer type only,Rhabdomyosarcoma,6,5,0.8333333333333334
+Cancer type only,Small Cell Lung Carcinoma,58,35,0.603448275862069
+Cancer type only,Squamous Cell Lung Carcinoma,14,9,0.6428571428571429
+Cancer type only,T-Cell Non-Hodgkin's Lymphoma,7,5,0.7142857142857143
+Cancer type only,T-Lymphoblastic Leukemia,17,16,0.9411764705882353
+Cancer type only,Thyroid Gland Carcinoma,16,13,0.8125
+Logistic regression,Acute Myeloid Leukemia,29,27,0.9310344827586207
+Logistic regression,B-Cell Non-Hodgkin's Lymphoma,37,34,0.918918918918919
+Logistic regression,B-Lymphoblastic Leukemia,20,20,1.0
+Logistic regression,Biliary Tract Carcinoma,4,4,1.0
+Logistic regression,Bladder Carcinoma,18,13,0.7222222222222222
+Logistic regression,Breast Carcinoma,51,33,0.6470588235294118
+Logistic regression,Burkitt's Lymphoma,13,12,0.9230769230769231
+Logistic regression,Cervical Carcinoma,13,10,0.7692307692307693
+Logistic regression,Chondrosarcoma,6,6,1.0
+Logistic regression,Chronic Myelogenous Leukemia,10,8,0.8
+Logistic regression,Colorectal Carcinoma,48,39,0.8125
+Logistic regression,Endometrial Carcinoma,10,6,0.6
+Logistic regression,Esophageal Carcinoma,9,8,0.8888888888888888
+Logistic regression,Esophageal Squamous Cell Carcinoma,26,18,0.6923076923076923
+Logistic regression,Ewing's Sarcoma,23,13,0.5652173913043478
+Logistic regression,Gastric Carcinoma,28,20,0.7142857142857143
+Logistic regression,Glioblastoma,36,20,0.5555555555555556
+Logistic regression,Glioma,14,10,0.7142857142857143
+Logistic regression,Head and Neck Carcinoma,17,10,0.5882352941176471
+Logistic regression,Hepatocellular Carcinoma,15,8,0.5333333333333333
+Logistic regression,Hodgkin's Lymphoma,6,6,1.0
+Logistic regression,Kidney Carcinoma,32,26,0.8125
+Logistic regression,Melanoma,54,34,0.6296296296296297
+Logistic regression,Mesothelioma,7,5,0.7142857142857143
+Logistic regression,Neuroblastoma,31,25,0.8064516129032258
+Logistic regression,Non-Cancerous,7,6,0.8571428571428571
+Logistic regression,Non-Small Cell Lung Carcinoma,84,71,0.8452380952380952
+Logistic regression,Oral Cavity Carcinoma,23,14,0.6086956521739131
+Logistic regression,Osteosarcoma,11,8,0.7272727272727273
+Logistic regression,Other Blood Cancers,7,7,1.0
+Logistic regression,Other Sarcomas,15,12,0.8
+Logistic regression,Other Solid Cancers,31,21,0.6774193548387096
+Logistic regression,Ovarian Carcinoma,40,33,0.825
+Logistic regression,Pancreatic Carcinoma,30,28,0.9333333333333333
+Logistic regression,Plasma Cell Myeloma,15,13,0.8666666666666667
+Logistic regression,Prostate Carcinoma,5,5,1.0
+Logistic regression,Rhabdomyosarcoma,6,4,0.6666666666666666
+Logistic regression,Small Cell Lung Carcinoma,58,44,0.7586206896551724
+Logistic regression,Squamous Cell Lung Carcinoma,14,10,0.7142857142857143
+Logistic regression,T-Cell Non-Hodgkin's Lymphoma,7,5,0.7142857142857143
+Logistic regression,T-Lymphoblastic Leukemia,17,16,0.9411764705882353
+Logistic regression,Thyroid Gland Carcinoma,16,14,0.875
+RNA linear-weighted vote,Acute Myeloid Leukemia,29,27,0.9310344827586207
+RNA linear-weighted vote,B-Cell Non-Hodgkin's Lymphoma,37,35,0.9459459459459459
+RNA linear-weighted vote,B-Lymphoblastic Leukemia,20,20,1.0
+RNA linear-weighted vote,Biliary Tract Carcinoma,4,4,1.0
+RNA linear-weighted vote,Bladder Carcinoma,18,13,0.7222222222222222
+RNA linear-weighted vote,Breast Carcinoma,51,34,0.6666666666666666
+RNA linear-weighted vote,Burkitt's Lymphoma,13,12,0.9230769230769231
+RNA linear-weighted vote,Cervical Carcinoma,13,10,0.7692307692307693
+RNA linear-weighted vote,Chondrosarcoma,6,6,1.0
+RNA linear-weighted vote,Chronic Myelogenous Leukemia,10,8,0.8
+RNA linear-weighted vote,Colorectal Carcinoma,48,40,0.8333333333333334
+RNA linear-weighted vote,Endometrial Carcinoma,10,8,0.8
+RNA linear-weighted vote,Esophageal Carcinoma,9,8,0.8888888888888888
+RNA linear-weighted vote,Esophageal Squamous Cell Carcinoma,26,19,0.7307692307692307
+RNA linear-weighted vote,Ewing's Sarcoma,23,15,0.6521739130434783
+RNA linear-weighted vote,Gastric Carcinoma,28,20,0.7142857142857143
+RNA linear-weighted vote,Glioblastoma,36,22,0.6111111111111112
+RNA linear-weighted vote,Glioma,14,9,0.6428571428571429
+RNA linear-weighted vote,Head and Neck Carcinoma,17,10,0.5882352941176471
+RNA linear-weighted vote,Hepatocellular Carcinoma,15,8,0.5333333333333333
+RNA linear-weighted vote,Hodgkin's Lymphoma,6,6,1.0
+RNA linear-weighted vote,Kidney Carcinoma,32,24,0.75
+RNA linear-weighted vote,Melanoma,54,37,0.6851851851851852
+RNA linear-weighted vote,Mesothelioma,7,5,0.7142857142857143
+RNA linear-weighted vote,Neuroblastoma,31,25,0.8064516129032258
+RNA linear-weighted vote,Non-Cancerous,7,6,0.8571428571428571
+RNA linear-weighted vote,Non-Small Cell Lung Carcinoma,84,71,0.8452380952380952
+RNA linear-weighted vote,Oral Cavity Carcinoma,23,12,0.5217391304347826
+RNA linear-weighted vote,Osteosarcoma,11,9,0.8181818181818182
+RNA linear-weighted vote,Other Blood Cancers,7,7,1.0
+RNA linear-weighted vote,Other Sarcomas,15,13,0.8666666666666667
+RNA linear-weighted vote,Other Solid Cancers,31,23,0.7419354838709677
+RNA linear-weighted vote,Ovarian Carcinoma,40,32,0.8
+RNA linear-weighted vote,Pancreatic Carcinoma,30,28,0.9333333333333333
+RNA linear-weighted vote,Plasma Cell Myeloma,15,12,0.8
+RNA linear-weighted vote,Prostate Carcinoma,5,5,1.0
+RNA linear-weighted vote,Rhabdomyosarcoma,6,5,0.8333333333333334
+RNA linear-weighted vote,Small Cell Lung Carcinoma,58,44,0.7586206896551724
+RNA linear-weighted vote,Squamous Cell Lung Carcinoma,14,10,0.7142857142857143
+RNA linear-weighted vote,T-Cell Non-Hodgkin's Lymphoma,7,5,0.7142857142857143
+RNA linear-weighted vote,T-Lymphoblastic Leukemia,17,16,0.9411764705882353
+RNA linear-weighted vote,Thyroid Gland Carcinoma,16,14,0.875
+Random Forest,Acute Myeloid Leukemia,29,27,0.9310344827586207
+Random Forest,B-Cell Non-Hodgkin's Lymphoma,37,35,0.9459459459459459
+Random Forest,B-Lymphoblastic Leukemia,20,20,1.0
+Random Forest,Biliary Tract Carcinoma,4,4,1.0
+Random Forest,Bladder Carcinoma,18,13,0.7222222222222222
+Random Forest,Breast Carcinoma,51,34,0.6666666666666666
+Random Forest,Burkitt's Lymphoma,13,12,0.9230769230769231
+Random Forest,Cervical Carcinoma,13,10,0.7692307692307693
+Random Forest,Chondrosarcoma,6,5,0.8333333333333334
+Random Forest,Chronic Myelogenous Leukemia,10,10,1.0
+Random Forest,Colorectal Carcinoma,48,41,0.8541666666666666
+Random Forest,Endometrial Carcinoma,10,8,0.8
+Random Forest,Esophageal Carcinoma,9,8,0.8888888888888888
+Random Forest,Esophageal Squamous Cell Carcinoma,26,19,0.7307692307692307
+Random Forest,Ewing's Sarcoma,23,16,0.6956521739130435
+Random Forest,Gastric Carcinoma,28,18,0.6428571428571429
+Random Forest,Glioblastoma,36,23,0.6388888888888888
+Random Forest,Glioma,14,8,0.5714285714285714
+Random Forest,Head and Neck Carcinoma,17,12,0.7058823529411765
+Random Forest,Hepatocellular Carcinoma,15,10,0.6666666666666666
+Random Forest,Hodgkin's Lymphoma,6,6,1.0
+Random Forest,Kidney Carcinoma,32,22,0.6875
+Random Forest,Melanoma,54,36,0.6666666666666666
+Random Forest,Mesothelioma,7,5,0.7142857142857143
+Random Forest,Neuroblastoma,31,25,0.8064516129032258
+Random Forest,Non-Cancerous,7,5,0.7142857142857143
+Random Forest,Non-Small Cell Lung Carcinoma,84,62,0.7380952380952381
+Random Forest,Oral Cavity Carcinoma,23,15,0.6521739130434783
+Random Forest,Osteosarcoma,11,11,1.0
+Random Forest,Other Blood Cancers,7,7,1.0
+Random Forest,Other Sarcomas,15,11,0.7333333333333333
+Random Forest,Other Solid Cancers,31,21,0.6774193548387096
+Random Forest,Ovarian Carcinoma,40,29,0.725
+Random Forest,Pancreatic Carcinoma,30,28,0.9333333333333333
+Random Forest,Plasma Cell Myeloma,15,12,0.8
+Random Forest,Prostate Carcinoma,5,4,0.8
+Random Forest,Rhabdomyosarcoma,6,5,0.8333333333333334
+Random Forest,Small Cell Lung Carcinoma,58,40,0.6896551724137931
+Random Forest,Squamous Cell Lung Carcinoma,14,8,0.5714285714285714
+Random Forest,T-Cell Non-Hodgkin's Lymphoma,7,5,0.7142857142857143
+Random Forest,T-Lymphoblastic Leukemia,17,16,0.9411764705882353
+Random Forest,Thyroid Gland Carcinoma,16,15,0.9375
+Soft vote,Acute Myeloid Leukemia,29,27,0.9310344827586207
+Soft vote,B-Cell Non-Hodgkin's Lymphoma,37,35,0.9459459459459459
+Soft vote,B-Lymphoblastic Leukemia,20,20,1.0
+Soft vote,Biliary Tract Carcinoma,4,4,1.0
+Soft vote,Bladder Carcinoma,18,13,0.7222222222222222
+Soft vote,Breast Carcinoma,51,35,0.6862745098039216
+Soft vote,Burkitt's Lymphoma,13,12,0.9230769230769231
+Soft vote,Cervical Carcinoma,13,7,0.5384615384615384
+Soft vote,Chondrosarcoma,6,5,0.8333333333333334
+Soft vote,Chronic Myelogenous Leukemia,10,10,1.0
+Soft vote,Colorectal Carcinoma,48,44,0.9166666666666666
+Soft vote,Endometrial Carcinoma,10,7,0.7
+Soft vote,Esophageal Carcinoma,9,9,1.0
+Soft vote,Esophageal Squamous Cell Carcinoma,26,19,0.7307692307692307
+Soft vote,Ewing's Sarcoma,23,16,0.6956521739130435
+Soft vote,Gastric Carcinoma,28,19,0.6785714285714286
+Soft vote,Glioblastoma,36,23,0.6388888888888888
+Soft vote,Glioma,14,9,0.6428571428571429
+Soft vote,Head and Neck Carcinoma,17,11,0.6470588235294118
+Soft vote,Hepatocellular Carcinoma,15,9,0.6
+Soft vote,Hodgkin's Lymphoma,6,6,1.0
+Soft vote,Kidney Carcinoma,32,25,0.78125
+Soft vote,Melanoma,54,37,0.6851851851851852
+Soft vote,Mesothelioma,7,5,0.7142857142857143
+Soft vote,Neuroblastoma,31,26,0.8387096774193549
+Soft vote,Non-Cancerous,7,6,0.8571428571428571
+Soft vote,Non-Small Cell Lung Carcinoma,84,68,0.8095238095238095
+Soft vote,Oral Cavity Carcinoma,23,13,0.5652173913043478
+Soft vote,Osteosarcoma,11,9,0.8181818181818182
+Soft vote,Other Blood Cancers,7,7,1.0
+Soft vote,Other Sarcomas,15,12,0.8
+Soft vote,Other Solid Cancers,31,23,0.7419354838709677
+Soft vote,Ovarian Carcinoma,40,30,0.75
+Soft vote,Pancreatic Carcinoma,30,28,0.9333333333333333
+Soft vote,Plasma Cell Myeloma,15,12,0.8
+Soft vote,Prostate Carcinoma,5,5,1.0
+Soft vote,Rhabdomyosarcoma,6,6,1.0
+Soft vote,Small Cell Lung Carcinoma,58,46,0.7931034482758621
+Soft vote,Squamous Cell Lung Carcinoma,14,11,0.7857142857142857
+Soft vote,T-Cell Non-Hodgkin's Lymphoma,7,5,0.7142857142857143
+Soft vote,T-Lymphoblastic Leukemia,17,16,0.9411764705882353
+Soft vote,Thyroid Gland Carcinoma,16,14,0.875
+XGBoost,Acute Myeloid Leukemia,29,27,0.9310344827586207
+XGBoost,B-Cell Non-Hodgkin's Lymphoma,37,35,0.9459459459459459
+XGBoost,B-Lymphoblastic Leukemia,20,20,1.0
+XGBoost,Biliary Tract Carcinoma,4,4,1.0
+XGBoost,Bladder Carcinoma,18,15,0.8333333333333334
+XGBoost,Breast Carcinoma,51,36,0.7058823529411765
+XGBoost,Burkitt's Lymphoma,13,12,0.9230769230769231
+XGBoost,Cervical Carcinoma,13,6,0.46153846153846156
+XGBoost,Chondrosarcoma,6,4,0.6666666666666666
+XGBoost,Chronic Myelogenous Leukemia,10,10,1.0
+XGBoost,Colorectal Carcinoma,48,42,0.875
+XGBoost,Endometrial Carcinoma,10,8,0.8
+XGBoost,Esophageal Carcinoma,9,9,1.0
+XGBoost,Esophageal Squamous Cell Carcinoma,26,19,0.7307692307692307
+XGBoost,Ewing's Sarcoma,23,18,0.782608695652174
+XGBoost,Gastric Carcinoma,28,20,0.7142857142857143
+XGBoost,Glioblastoma,36,25,0.6944444444444444
+XGBoost,Glioma,14,9,0.6428571428571429
+XGBoost,Head and Neck Carcinoma,17,11,0.6470588235294118
+XGBoost,Hepatocellular Carcinoma,15,11,0.7333333333333333
+XGBoost,Hodgkin's Lymphoma,6,6,1.0
+XGBoost,Kidney Carcinoma,32,22,0.6875
+XGBoost,Melanoma,54,35,0.6481481481481481
+XGBoost,Mesothelioma,7,6,0.8571428571428571
+XGBoost,Neuroblastoma,31,25,0.8064516129032258
+XGBoost,Non-Cancerous,7,6,0.8571428571428571
+XGBoost,Non-Small Cell Lung Carcinoma,84,67,0.7976190476190477
+XGBoost,Oral Cavity Carcinoma,23,16,0.6956521739130435
+XGBoost,Osteosarcoma,11,10,0.9090909090909091
+XGBoost,Other Blood Cancers,7,7,1.0
+XGBoost,Other Sarcomas,15,12,0.8
+XGBoost,Other Solid Cancers,31,21,0.6774193548387096
+XGBoost,Ovarian Carcinoma,40,29,0.725
+XGBoost,Pancreatic Carcinoma,30,26,0.8666666666666667
+XGBoost,Plasma Cell Myeloma,15,12,0.8
+XGBoost,Prostate Carcinoma,5,5,1.0
+XGBoost,Rhabdomyosarcoma,6,6,1.0
+XGBoost,Small Cell Lung Carcinoma,58,43,0.7413793103448276
+XGBoost,Squamous Cell Lung Carcinoma,14,9,0.6428571428571429
+XGBoost,T-Cell Non-Hodgkin's Lymphoma,7,5,0.7142857142857143
+XGBoost,T-Lymphoblastic Leukemia,17,16,0.9411764705882353
+XGBoost,Thyroid Gland Carcinoma,16,12,0.75

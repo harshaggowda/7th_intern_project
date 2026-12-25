@@ -1,0 +1,382 @@
+"use strict";
+
+const $ = (id) => document.getElementById(id);
+const number = (value, digits = 2) => value.toFixed(digits);
+const pct = (value) => number(value * 100) + "%";
+let activeCase = "";
+let requestNumber = 0;
+let benchmarkLoaded = false;
+let liveEnabled = false;
+
+function element(tag, text, className) {
+  const node = document.createElement(tag);
+  if (text !== undefined && text !== null) node.textContent = text;
+  if (className) node.className = className;
+  return node;
+}
+
+async function api(path, options) {
+  const response = await fetch(path, options);
+  const content = await response.json();
+  if (!response.ok) throw new Error(content.error || "The request could not be completed.");
+  return content;
+}
+
+function renderPrediction(container, row, context) {
+  const grid = element("div", null, "results");
+  for (const [label, value] of [
+    ["Predicted response class", row.label],
+    ["Predicted LN_IC50", number(row.predicted_ln_ic50)],
+  ]) {
+    const cell = element("div", null, "result");
+    cell.append(element("small", label), element("strong", value));
+    grid.append(cell);
+  }
+  const metrics = "Resistance score " + number(row.resistance_score, 3) +
+    " · decision threshold " + number(row.threshold) +
+    " · response cutoff " + number(row.median_cutoff);
+  container.replaceChildren(
+    element("p", context, "case-context"), grid, element("p", metrics, "support"),
+    element("p", "The resistance score is used to assign a class. It is not a calibrated probability.", "support"),
+  );
+}
+
+function renderEvidence(container, references, heading) {
+  if (references.length === 0) {
+    container.replaceChildren();
+    container.hidden = true;
+    return;
+  }
+  const list = element("ul", null, "evidence-list");
+  for (const source of references) {
+    const item = element("li");
+    const link = element("a", source.title || source.reference);
+    link.href = source.url;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    item.append(
+      link,
+      element("p", source.reference + " · " + source.id, "source-reference"),
+      element("p", source.summary),
+    );
+    list.append(item);
+  }
+  container.replaceChildren(element("h3", heading), list);
+  container.hidden = false;
+}
+
+function mountEvidence(container) {
+  container.append($("evidence-assistant").content.cloneNode(true));
+  const form = container.querySelector("form");
+  const question = form.elements.question;
+  const retrieve = form.querySelector("[data-retrieve]");
+  const setup = form.querySelector("[data-ai-setup]");
+  const note = form.querySelector("[data-generation-note]");
+  const sources = container.querySelector(".literature-sources");
+  const status = container.querySelector(".literature-status");
+  const answer = container.querySelector(".literature-answer");
+  const scope = container.querySelector(".evidence-scope");
+  let context = null;
+  let version = 0;
+
+  function updateAvailability() {
+    setup.hidden = liveEnabled;
+    note.hidden = !liveEnabled;
+  }
+
+  function showSummary(summary, evidence) {
+    const refs = new Map(evidence.map((source) => ["[" + source.id + "]", source]));
+    const cited = new Set();
+    answer.replaceChildren(element("h3", "AI explanation"));
+    for (const line of summary.split("\n")) {
+      const paragraph = element("p");
+      for (const chunk of line.split(/(\[PMID:\d+\])/g)) {
+        const source = refs.get(chunk);
+        if (source) {
+          cited.add(source);
+          const link = element("a", chunk);
+          link.href = source.url;
+          link.target = "_blank";
+          link.rel = "noopener noreferrer";
+          paragraph.append(link);
+        } else {
+          paragraph.append(document.createTextNode(chunk));
+        }
+      }
+      answer.append(paragraph);
+    }
+    answer.hidden = false;
+    return Array.from(cited);
+  }
+
+  async function ask(mode) {
+    if (!context) return;
+    const current = ++version;
+    answer.replaceChildren();
+    answer.hidden = true;
+    renderEvidence(sources, []);
+    form.querySelectorAll("button").forEach((button) => { button.disabled = true; });
+    status.textContent = mode === "generate" ? "Generating a cited summary…" : "Searching the literature…";
+    try {
+      const data = await api("/api/evidence", {
+        method: "POST", headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({...context, question: question.value.trim(), mode}),
+      });
+      if (current !== version) return;
+      scope.textContent = data.scope;
+      if (data.mode === "generate") {
+        const cited = showSummary(data.explanation, data.evidence);
+        renderEvidence(sources, cited, "Papers cited in this explanation");
+        status.textContent = "";
+      } else {
+        renderEvidence(sources, data.evidence, "Matching papers");
+        status.textContent = data.notice || (data.mode === "no_match"
+          ? "No matching papers. Try one of the suggested questions."
+          : "");
+      }
+    } catch (error) {
+      if (current === version) status.textContent = error.message;
+    } finally {
+      if (current === version) form.querySelectorAll("button").forEach((button) => { button.disabled = false; });
+    }
+  }
+
+  form.addEventListener("submit", (event) => {
+    event.preventDefault();
+    ask("generate");
+  });
+  retrieve.addEventListener("click", () => ask("retrieve"));
+  for (const button of form.querySelectorAll("[data-question]")) {
+    button.addEventListener("click", () => {
+      question.value = button.dataset.question;
+      ask(liveEnabled ? "generate" : "retrieve");
+    });
+  }
+
+  return {
+    updateAvailability,
+    reset(nextContext, references = []) {
+      version += 1;
+      context = nextContext;
+      question.value = "";
+      form.hidden = !context;
+      form.querySelectorAll("button").forEach((button) => { button.disabled = false; });
+      scope.hidden = !context;
+      answer.replaceChildren();
+      answer.hidden = true;
+      status.textContent = "";
+      renderEvidence(sources, references, "Matching papers");
+      updateAvailability();
+    },
+  };
+}
+
+const caseLiterature = mountEvidence($("case-evidence"));
+const uploadLiterature = mountEvidence($("upload-evidence"));
+
+async function showCase(id) {
+  const current = ++requestNumber;
+  activeCase = "";
+  $("case-status").textContent = "";
+  $("case-result").replaceChildren();
+  caseLiterature.reset(null);
+  $("lab-result").hidden = true;
+  $("lab-result").replaceChildren();
+  $("reveal").textContent = "Reveal lab result";
+  $("reveal").setAttribute("aria-expanded", "false");
+  $("reveal").disabled = true;
+  try {
+    const row = await api("/api/cases/" + encodeURIComponent(id));
+    if (current !== requestNumber) return;
+    activeCase = row.model_id;
+    renderPrediction($("case-result"), row, row.model_id + " · " + row.cancer_type + " · Fold " + row.fold);
+    caseLiterature.reset({model_id: row.model_id}, row.evidence);
+    $("reveal").disabled = false;
+  } catch (error) {
+    if (current === requestNumber) $("case-status").textContent = error.message;
+  }
+}
+
+$("case-form").addEventListener("submit", (event) => {
+  event.preventDefault();
+  const field = $("case-id");
+  field.value = field.value.trim().toUpperCase();
+  showCase(field.value);
+});
+
+for (const button of document.querySelectorAll("[data-case]")) {
+  button.addEventListener("click", () => {
+    $("case-id").value = button.dataset.case;
+    showCase(button.dataset.case);
+  });
+}
+
+$("reveal").addEventListener("click", async () => {
+  const lab = $("lab-result");
+  const button = $("reveal");
+  if (!lab.hidden) {
+    lab.hidden = true;
+    button.textContent = "Reveal lab result";
+    button.setAttribute("aria-expanded", "false");
+    return;
+  }
+  if (!activeCase) return;
+  const current = requestNumber;
+  button.disabled = true;
+  try {
+    const value = await api("/api/cases/" + encodeURIComponent(activeCase) + "/measurement");
+    if (current !== requestNumber) return;
+    lab.replaceChildren(
+      element("strong", "Measured LN_IC50 " + number(value.ln_ic50)),
+      element("div", value.label + " · absolute prediction error " + number(value.absolute_error)),
+    );
+    lab.hidden = false;
+    button.textContent = "Hide lab result";
+    button.setAttribute("aria-expanded", "true");
+  } catch (error) {
+    if (current === requestNumber) $("case-status").textContent = error.message;
+  } finally {
+    if (current === requestNumber) button.disabled = false;
+  }
+});
+
+async function submitProfile(getFile, isExample) {
+  $("upload-status").textContent = "Running prediction…";
+  $("upload-result").replaceChildren();
+  uploadLiterature.reset(null);
+  const buttons = $("upload-form").querySelectorAll("button");
+  buttons.forEach((button) => { button.disabled = true; });
+  try {
+    const file = await getFile();
+    const form = new FormData();
+    form.append("expression", file, file.name || "example_expression.csv");
+    const result = await api("/api/predict", {method: "POST", body: form});
+    const context = isExample
+      ? "Bundled example · SIDM01139 was included in the final fit."
+      : "Uploaded RNA profile · Final fitted ensembles";
+    renderPrediction($("upload-result"), result, context);
+    uploadLiterature.reset({prediction_context: result.prediction_context}, result.evidence);
+    $("upload-status").textContent = "";
+  } catch (error) {
+    $("upload-status").textContent = error.message;
+  } finally {
+    buttons.forEach((button) => { button.disabled = false; });
+  }
+}
+
+$("upload-form").addEventListener("submit", (event) => {
+  event.preventDefault();
+  submitProfile(() => $("profile").files[0], false);
+});
+
+$("run-example").addEventListener("click", () => {
+  submitProfile(async () => {
+    const response = await fetch("/example_expression.csv");
+    if (!response.ok) throw new Error("The example profile could not be loaded.");
+    return response.blob();
+  }, true);
+});
+
+function makeTable(columns, rows) {
+  const table = element("table");
+  const head = element("thead");
+  const body = element("tbody");
+  const firstRow = element("tr");
+  for (const label of columns) {
+    const th = element("th", label);
+    th.scope = "col";
+    firstRow.append(th);
+  }
+  head.append(firstRow);
+  for (const values of rows) {
+    const row = element("tr");
+    values.forEach((value, index) => {
+      const cell = element(index === 0 ? "th" : "td", value);
+      if (index === 0) cell.scope = "row";
+      row.append(cell);
+    });
+    body.append(row);
+  }
+  table.append(head, body);
+  return table;
+}
+
+function plot(points) {
+  const canvas = $("scatter");
+  const ctx = canvas.getContext("2d");
+  const left = 89, bottom = 419, top = 20, right = 925, min = -1, max = 10;
+  const x = (value) => left + (right - left) * (value - min) / (max - min);
+  const y = (value) => bottom - (bottom - top) * (value - min) / (max - min);
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.font = "16px Segoe UI, sans-serif";
+  ctx.strokeStyle = "#dbe6e9";
+  ctx.fillStyle = "#465c6e";
+  for (let value = 0; value <= 10; value += 2) {
+    ctx.beginPath();
+    ctx.moveTo(x(value), top); ctx.lineTo(x(value), bottom);
+    ctx.moveTo(left, y(value)); ctx.lineTo(right, y(value)); ctx.stroke();
+    ctx.fillText(String(value), x(value) - 5, bottom + 23);
+    ctx.fillText(String(value), left - 25, y(value) + 5);
+  }
+  ctx.strokeStyle = "#46616d";
+  ctx.setLineDash([6, 5]);
+  ctx.beginPath(); ctx.moveTo(left, bottom); ctx.lineTo(right, top); ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.fillStyle = "rgba(8, 100, 81, .35)";
+  for (const point of points) {
+    ctx.beginPath(); ctx.arc(x(point[0]), y(point[1]), 3.5, 0, 2 * Math.PI); ctx.fill();
+  }
+  ctx.fillStyle = "#13283c";
+  ctx.fillText("Measured LN_IC50", left + 22, 464);
+  ctx.save(); ctx.translate(28, bottom - 10); ctx.rotate(-Math.PI / 2);
+  ctx.fillText("Predicted LN_IC50", 0, 0); ctx.restore();
+}
+
+async function showBenchmarks() {
+  if (benchmarkLoaded) return;
+  try {
+    const data = await api("/api/benchmarks");
+    $("class-table").replaceChildren(makeTable(["Method", "Accuracy", "ROC-AUC", "F1"], data.classification.map((row) => [
+      row.method === "Soft vote" ? "Voting ensemble" : row.method,
+      pct(row.accuracy_mean), number(row.roc_auc_mean, 3), number(row.f1_resistant_mean, 3),
+    ])));
+    $("reg-table").replaceChildren(makeTable(["Method", "MAE", "RMSE", "R²"], data.regression.map((row) => [
+      row.model, number(row.mae_mean, 3), number(row.rmse_mean, 3), number(row.r2_mean, 3),
+    ])));
+    const c = data.confusion;
+    $("confusion").replaceChildren(element("strong", "Voting ensemble · confusion matrix"), makeTable(
+      ["Measured class", "Pred. sensitive", "Pred. resistant"],
+      [["More sensitive", c.tn, c.fp], ["More resistant", c.fn, c.tp]],
+    ));
+    plot(data.regression_points);
+    benchmarkLoaded = true;
+    $("benchmark-status").textContent = "";
+  } catch (error) {
+    $("benchmark-status").textContent = error.message;
+  }
+}
+
+function selectView() {
+  const id = ["explore", "predict", "benchmark"].includes(location.hash.slice(1)) ? location.hash.slice(1) : "explore";
+  for (const view of document.querySelectorAll(".view")) view.hidden = view.id !== id;
+  for (const link of document.querySelectorAll("nav a")) {
+    if (link.hash === "#" + id) link.setAttribute("aria-current", "page");
+    else link.removeAttribute("aria-current");
+  }
+  if (id === "benchmark") showBenchmarks();
+}
+window.addEventListener("hashchange", selectView);
+selectView();
+
+api("/api/cases").then((data) => {
+  liveEnabled = data.live_generation;
+  for (const row of data.cases) {
+    const option = element("option");
+    option.value = row.model_id;
+    option.label = row.cancer_type;
+    $("case-options").append(option);
+  }
+  caseLiterature.updateAvailability();
+  uploadLiterature.updateAvailability();
+}).catch((error) => { $("case-status").textContent = error.message; });
+showCase($("case-id").value);

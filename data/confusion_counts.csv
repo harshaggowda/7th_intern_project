@@ -1,0 +1,7 @@
+method,tn,fp,fn,tp
+Cancer type only,319,151,110,363
+Logistic regression,354,116,101,372
+RNA linear-weighted vote,360,110,96,377
+Random Forest,345,125,97,376
+Soft vote,355,115,84,389
+XGBoost,343,127,79,394

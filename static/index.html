@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Nutlin-3a Response Explorer</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <script src="/static/app.js" defer></script>
+</head>
+<body>
+  <header class="top">
+    <div class="top-inner">
+      <a class="wordmark" href="#explore">Nutlin-3a <span>Response Explorer</span></a>
+      <nav aria-label="Project views">
+        <a href="#explore" aria-current="page">Explore cases</a>
+        <a href="#predict">Predict from RNA</a>
+        <a href="#benchmark">Benchmarks</a>
+      </nav>
+    </div>
+  </header>
+  <main>
+    <section id="explore" class="view" aria-labelledby="explore-title">
+      <div class="intro">
+        <div class="context">GDSC2 / Drug 1047</div>
+        <h1 id="explore-title">Predicting Nutlin-3a response</h1>
+        <p>Explore how baseline RNA expression predicted drug response in 943 cancer cell lines.</p>
+      </div>
+      <div class="metrics" aria-label="Five-fold benchmark highlights">
+        <div><strong>78.90%</strong><span>Classification accuracy</span></div>
+        <div><strong>0.605</strong><span>Regression R²</span></div>
+        <div><strong>0.86</strong><span>Mean absolute error in LN_IC50</span></div>
+      </div>
+      <div class="columns">
+        <section class="panel">
+          <div class="panel-heading"><h2>Held-out case</h2><p>Each case was excluded from the fit that predicted its response.</p></div>
+          <form id="case-form" class="search">
+            <label for="case-id">Cell-line ID</label>
+            <div class="search-row">
+              <input id="case-id" name="case-id" value="SIDM01139" list="case-options" required autocomplete="off" spellcheck="false">
+              <datalist id="case-options"></datalist>
+              <button type="submit">View case</button>
+            </div>
+            <div class="quick" aria-label="Example cell lines">
+              <button class="quiet" type="button" data-case="SIDM01139">SIDM01139</button>
+              <button class="quiet" type="button" data-case="SIDM00003">SIDM00003</button>
+              <button class="quiet" type="button" data-case="SIDM00778">SIDM00778</button>
+            </div>
+          </form>
+          <p id="case-status" class="status" role="status"></p>
+          <div id="case-result"></div>
+          <div class="measurement">
+            <button id="reveal" class="outline" type="button" aria-expanded="false" aria-controls="lab-result" disabled>Reveal lab result</button>
+            <div id="lab-result" aria-live="polite" hidden></div>
+          </div>
+        </section>
+        <section class="panel evidence" aria-labelledby="evidence-title">
+          <div class="panel-heading"><h2 id="evidence-title">Literature assistant</h2><p>Ask about the drug, the biology of resistance, or how predictions were evaluated.</p></div>
+          <div id="case-evidence"></div>
+        </section>
+      </div>
+    </section>
+
+    <section id="predict" class="view" aria-labelledby="predict-title" hidden>
+      <div class="intro">
+        <div class="context">RNA-only inference</div>
+        <h1 id="predict-title">Predict from an RNA profile</h1>
+        <p>Upload baseline expression for one cell line. The final ensembles were fitted on all 943 matched GDSC2 cell lines.</p>
+      </div>
+      <div class="columns">
+        <section class="panel" aria-labelledby="upload-title">
+          <div class="panel-heading"><h2 id="upload-title">Expression CSV</h2><p>Use the same expression scale as the source Cell Model Passports RNA file. The template lists the required gene IDs.</p></div>
+          <div class="file-links"><a href="/expression_template.csv" download>Download gene template</a><a href="/example_expression.csv" download>Download example profile</a></div>
+          <form id="upload-form">
+            <label for="profile">Choose one CSV file</label>
+            <input type="file" id="profile" name="expression" accept=".csv,text/csv" required>
+            <button type="submit">Run prediction</button>
+            <button id="run-example" type="button" class="outline">Run bundled example</button>
+          </form>
+          <p id="upload-status" class="status" role="status"></p>
+          <div id="upload-result" aria-live="polite"></div>
+        </section>
+        <section class="panel evidence" aria-labelledby="upload-evidence-title">
+          <div class="panel-heading"><h2 id="upload-evidence-title">Literature assistant</h2><p>Explore published evidence after running an RNA prediction.</p></div>
+          <div id="upload-evidence"></div>
+        </section>
+      </div>
+    </section>
+
+    <section id="benchmark" class="view" aria-labelledby="benchmark-title" hidden>
+      <div class="intro">
+        <div class="context">Five-fold cross-validation</div>
+        <h1 id="benchmark-title">Model performance</h1>
+        <p>All methods used the same held-out cell lines. Gene selection and tuning used training data within each fold.</p>
+      </div>
+      <p id="benchmark-status" class="status" role="status"></p>
+      <div class="benchmark-grid">
+        <section class="panel">
+          <div class="panel-heading"><h2>Response classification</h2><p>Higher scores indicate better results.</p></div>
+          <div id="class-table" class="table-wrap"></div>
+          <div id="confusion" class="matrix"></div>
+        </section>
+        <section class="panel">
+          <div class="panel-heading"><h2>LN_IC50 regression</h2><p>Lower MAE and RMSE mean smaller prediction errors.</p></div>
+          <div id="reg-table" class="table-wrap"></div>
+        </section>
+        <section class="panel graph">
+          <div class="panel-heading"><h2>Measured vs. predicted LN_IC50</h2><p>Each dot is a held-out prediction from the regression ensemble. The diagonal marks an exact prediction.</p></div>
+          <canvas id="scatter" width="950" height="475" role="img" aria-label="Scatter plot of measured versus predicted LN_IC50 for 943 held-out cell lines. Predictions trend upwards as measurements rise, with errors at the extremes."></canvas>
+        </section>
+      </div>
+    </section>
+  </main>
+  <template id="evidence-assistant">
+    <form class="literature-form" hidden>
+      <label>Literature question
+        <input name="question" maxlength="250" autocomplete="off" placeholder="How does Nutlin-3a act on MDM2?">
+      </label>
+      <div class="quick" aria-label="Suggested questions">
+        <button class="quiet" type="button" data-question="How does Nutlin-3a act on MDM2 and p53?">Drug mechanism</button>
+        <button class="quiet" type="button" data-question="Why can wild-type p53 cell lines respond differently to Nutlin-3a?">Resistance biology</button>
+        <button class="quiet" type="button" data-question="How was Nutlin-3a prediction tested on the independent PRISM screen?">External validation</button>
+      </div>
+      <div class="literature-actions">
+        <button type="submit">Explain with AI</button>
+        <button class="outline" type="button" data-retrieve>Find papers</button>
+      </div>
+      <p class="note" data-ai-setup hidden>Connect a Gemini or OpenAI API key to enable explanations. See README.md for setup.</p>
+      <p class="note" data-generation-note hidden>AI generation sends the typed question, prediction summary, and retrieved passages to the configured API. RNA values stay local.</p>
+    </form>
+    <p class="note literature-status" role="status"></p>
+    <div class="literature-answer" aria-live="polite" hidden></div>
+    <div class="literature-sources" hidden></div>
+    <p class="note evidence-scope" hidden>Published evidence provides context. The RNA model cannot establish a mutation or mechanism for this specific cell line.</p>
+  </template>
+  <footer><div>Nutlin-3a (−) · Baseline RNA-seq · Cell-line research</div></footer>
+</body>
+</html>

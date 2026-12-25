@@ -1,0 +1,26 @@
+fold,method,config,threshold
+1,Logistic regression,"(1000, 0.1)",0.55
+1,Random Forest,"(800, 1)",0.5
+1,XGBoost,"(500, 3)",0.45
+1,Soft vote,"(0.3333333333333333, 0.3333333333333333, 0.3333333333333333)",0.45
+1,RNA linear-weighted vote,"(0.6, 0.2, 0.2)",0.5
+2,Logistic regression,"(2000, 1.0)",0.55
+2,Random Forest,"(800, 1)",0.55
+2,XGBoost,"(500, 3)",0.45
+2,Soft vote,"(0.3333333333333333, 0.3333333333333333, 0.3333333333333333)",0.5
+2,RNA linear-weighted vote,"(0.6, 0.2, 0.2)",0.55
+3,Logistic regression,"(2000, 1.0)",0.45
+3,Random Forest,"(800, 1)",0.5
+3,XGBoost,"(500, 3)",0.55
+3,Soft vote,"(0.3333333333333333, 0.3333333333333333, 0.3333333333333333)",0.45
+3,RNA linear-weighted vote,"(0.6, 0.2, 0.2)",0.45
+4,Logistic regression,"(1000, 0.1)",0.5
+4,Random Forest,"(800, 1)",0.55
+4,XGBoost,"(500, 3)",0.5
+4,Soft vote,"(0.3333333333333333, 0.3333333333333333, 0.3333333333333333)",0.55
+4,RNA linear-weighted vote,"(0.6, 0.2, 0.2)",0.55
+5,Logistic regression,"(4000, 0.1)",0.45
+5,Random Forest,"(800, 1)",0.55
+5,XGBoost,"(200, 2)",0.5
+5,Soft vote,"(0.3333333333333333, 0.3333333333333333, 0.3333333333333333)",0.55
+5,RNA linear-weighted vote,"(0.6, 0.2, 0.2)",0.55

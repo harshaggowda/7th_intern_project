@@ -1,0 +1,98 @@
+[
+  {
+    "id": "PMID:14704432",
+    "title": "In vivo activation of the p53 pathway by small-molecule antagonists of MDM2",
+    "reference": "Vassilev et al., Science, 2004",
+    "url": "https://pubmed.ncbi.nlm.nih.gov/14704432/",
+    "keywords": "Nutlin-3a sensitivity MDM2 TP53 inhibitor mechanism cell cycle arrest binding how works drug action target p53",
+    "summary": "Small-molecule antagonists occupy MDM2's p53-binding pocket and can activate p53 signaling in studied cancer models."
+  },
+  {
+    "id": "PMID:16443686",
+    "title": "Small-molecule MDM2 antagonists reveal aberrant p53 signaling in cancer: implications for therapy",
+    "reference": "Tovar et al., PNAS, 2006",
+    "url": "https://pubmed.ncbi.nlm.nih.gov/16443686/",
+    "keywords": "Nutlin-3a resistance TP53 MDM2 wild type p53 apoptosis variability reduced response resistant sensitivity genes DNA",
+    "summary": "In a panel of wild-type p53 tumor-derived cell lines, many showed reduced p53-dependent apoptosis despite preserving the ability to arrest the cell cycle after nutlin-3 treatment."
+  },
+  {
+    "id": "PMID:27397505",
+    "title": "A Landscape of Pharmacogenomic Interactions in Cancer",
+    "reference": "Iorio et al., Cell, 2016",
+    "url": "https://pubmed.ncbi.nlm.nih.gov/27397505/",
+    "keywords": "GDSC cancer type cell line drug response gene expression tissue lineage variation",
+    "summary": "A large pharmacogenomic cell-line study related drug sensitivity to molecular alterations and reported a role for tissue lineage in drug response."
+  },
+  {
+    "id": "PMID:43026824",
+    "title": "Transcriptomic Profiles Carry Most of the Multi-Omics Signal for Drug Sensitivity Prediction in Cancer Cell Lines: A Cross-Lineage and Independent-Screen Evaluation of Twelve Anticancer Agents",
+    "reference": "Alfawaz et al., Cancers, 2026",
+    "url": "https://pubmed.ncbi.nlm.nih.gov/43026824/",
+    "keywords": "RNA gene expression GDSC2 Nutlin-3a drug response classification regression LN IC50 baseline cancer type PRISM external screen validation benchmark generalize independent dataset",
+    "summary": "For Nutlin-3a, baseline expression outperformed a tissue-only baseline in GDSC2. The authors also tested their expression classifier on distinct PRISM cell lines, where its ROC-AUC was 0.716."
+  },
+  {
+    "id": "PMID:16905541",
+    "title": "MDMX overexpression prevents p53 activation by the MDM2 inhibitor Nutlin",
+    "reference": "Hu et al., Journal of Biological Chemistry, 2006",
+    "url": "https://pubmed.ncbi.nlm.nih.gov/16905541/",
+    "keywords": "Nutlin MDM2 MDMX HDMX MDM4 overexpression p53 activation resistance suppression growth arrest",
+    "summary": "The study found that elevated MDMX could limit p53 activation by Nutlin in the tumor models studied."
+  },
+  {
+    "id": "PMID:21643018",
+    "title": "Acquisition of p53 mutations in response to the non-genotoxic p53 activator Nutlin-3",
+    "reference": "Aziz et al., Oncogene, 2011",
+    "url": "https://pubmed.ncbi.nlm.nih.gov/21643018/",
+    "keywords": "Nutlin-3a repeated exposure acquired resistance TP53 p53 mutations selection osteosarcoma SJSA-1",
+    "summary": "The study identified p53 mutations in resistant cancer-cell clones isolated after repeated Nutlin exposure."
+  },
+  {
+    "id": "PMID:19855165",
+    "title": "Cellular quiescence caused by the Mdm2 inhibitor nutlin-3A",
+    "reference": "Korotchkina et al., Cell Cycle, 2009",
+    "url": "https://pubmed.ncbi.nlm.nih.gov/19855165/",
+    "keywords": "Nutlin-3a MDM2 p53 quiescence reversible cell cycle arrest senescence growth inhibition",
+    "summary": "In the cell models studied, Nutlin-3a activated p53 and produced reversible growth arrest, a state called quiescence."
+  },
+  {
+    "id": "PMID:19638586",
+    "title": "HIPK2 regulation by MDM2 determines tumor cell response to the p53-reactivating drugs nutlin-3 and RITA",
+    "reference": "Rinaldo et al., Cancer Research, 2009",
+    "url": "https://pubmed.ncbi.nlm.nih.gov/19638586/",
+    "keywords": "Nutlin-3 MDM2 HIPK2 p53 downstream signaling apoptosis mitotic arrest cell fate response",
+    "summary": "Experiments comparing Nutlin-3 and RITA linked MDM2 regulation of HIPK2 to whether the studied cells arrested or underwent apoptosis."
+  },
+  {
+    "id": "PMID:33840174",
+    "title": "Machine learning based anti-cancer drug response prediction and search for predictor genes using cancer cell line gene expression",
+    "reference": "Qiu et al., Genomics & Informatics, 2021",
+    "url": "https://pubmed.ncbi.nlm.nih.gov/33840174/",
+    "keywords": "Nutlin-3a gene expression RNA ElasticNet elastic net regression Pearson correlation IC50 gene selection GDSC",
+    "summary": "An expression-based Elastic Net study reported a Pearson correlation of 0.819 between predicted and measured Nutlin-3a IC50 in its own evaluation."
+  },
+  {
+    "id": "PMID:38797968",
+    "title": "A comprehensive benchmarking of machine learning algorithms and dimensionality reduction methods for drug sensitivity prediction",
+    "reference": "Eckhart et al., Briefings in Bioinformatics, 2024",
+    "url": "https://pubmed.ncbi.nlm.nih.gov/38797968/",
+    "keywords": "GDSC benchmark machine learning gene feature selection dimensionality reduction models baselines 179 compounds",
+    "summary": "This benchmark tested multiple learning and feature-reduction methods across 179 drugs and found that standard models with fewer features could remain competitive."
+  },
+  {
+    "id": "PMID:30260411",
+    "title": "Cell Model Passports—a hub for clinical, genetic and functional datasets of preclinical cancer models",
+    "reference": "van der Meer et al., Nucleic Acids Research, 2019",
+    "url": "https://pubmed.ncbi.nlm.nih.gov/30260411/",
+    "keywords": "Cell Model Passports source dataset baseline RNA-seq expression cell line identifiers SIDM Sanger Broad annotation",
+    "summary": "Cell Model Passports organizes preclinical cancer models and brings their annotation, molecular profiles, and functional data together under common identifiers."
+  },
+  {
+    "id": "PMID:27193678",
+    "title": "Reproducible pharmacogenomic profiling of cancer cell line panels",
+    "reference": "Haverty et al., Nature, 2016",
+    "url": "https://pubmed.ncbi.nlm.nih.gov/27193678/",
+    "keywords": "pharmacogenomics reproducibility independent screens validation drug response assay agreement across laboratories",
+    "summary": "The authors compared published drug-response screens with independent data and described laboratory and analysis practices that improve reproducibility."
+  }
+]
