@@ -2,6 +2,7 @@
 
 import argparse
 import io
+import json
 import os
 import threading
 import webbrowser
@@ -26,8 +27,18 @@ DATA = ROOT / "data"
 app = Flask(__name__)
 app.config.update(MAX_CONTENT_LENGTH=2 * 1024 * 1024, TRUSTED_HOSTS=["localhost", "127.0.0.1"])
 CASES = pd.read_csv(DATA / "held_out_cases.csv").set_index("model_id", verify_integrity=True)
+CELL_LINES = json.loads((DATA / "cell_lines.json").read_text(encoding="utf-8"))
+TYPE_ACCURACY = (
+    pd.read_csv(DATA / "accuracy_by_cancer_type.csv")
+    .query('method == "Soft vote"').set_index("cancer_type")
+)
+TYPE_ERROR = (
+    pd.read_csv(DATA / "regression_by_cancer_type.csv")
+    .query('model == "Averaging ensemble"').set_index("cancer_type")
+)
 PREDICTION_CONTEXT = URLSafeSerializer(os.urandom(32), salt="nutlin-literature")
 EVIDENCE_LIMIT = "These papers provide biological context. The RNA model does not establish a mutation or mechanism in this specific cell line."
+EMBED_STATE = {"state": "idle", "detail": "Embedding status not checked yet."}
 
 
 @app.before_request
@@ -60,11 +71,60 @@ DEFAULT_QUERIES = {
 def as_reference(item):
     record = {key: item.get(key, "") for key in EVIDENCE_FIELDS}
     record.update({key: item.get(key) for key in EVIDENCE_EXTRAS})
+    record["case_terms"] = item.get("case_terms") or []
     return record
 
 
-def evidence_for(label, question="", *, limit=4, topic=None):
-    hits = retrieve(question or DEFAULT_QUERIES[label], limit=limit, topic=topic)
+def type_reliability(cancer_type):
+    """How the ensembles actually performed on held-out lines of this cancer type."""
+    report = {}
+    if cancer_type in TYPE_ACCURACY.index:
+        row = TYPE_ACCURACY.loc[cancer_type]
+        report["held_out_lines"] = int(row.n)
+        report["accuracy"] = round(float(row.accuracy), 3)
+    if cancer_type in TYPE_ERROR.index:
+        report["mae"] = round(float(TYPE_ERROR.loc[cancer_type].mae), 3)
+    return report
+
+
+def case_context(model_id):
+    """Identity, prediction and per-cancer-type reliability for one held-out line."""
+    row = CASES.loc[model_id]
+    identity = CELL_LINES.get(model_id, {})
+    cancer_type = str(row.cancer_type)
+    context = {
+        "model_id": model_id,
+        "cell_line_name": identity.get("model_name"),
+        "synonyms": identity.get("synonyms") or [],
+        "tissue": identity.get("tissue"),
+        "cancer_type": cancer_type,
+        "cancer_type_detail": identity.get("cancer_type_detail") or cancer_type,
+        "sample_site": identity.get("sample_site"),
+        "tissue_status": identity.get("tissue_status"),
+        "msi_status": identity.get("msi_status"),
+        "prediction": display_label(row.predicted),
+        "resistance_score": round(float(row.resistance_score), 3),
+        "predicted_ln_ic50": round(float(row.predicted_ln_ic50), 3),
+        "cohort_median_ln_ic50": round(float(row.median_cutoff), 3),
+        "drug": "Nutlin-3a (-)",
+        "model_reliability_for_this_cancer_type": type_reliability(cancer_type),
+    }
+    return {key: value for key, value in context.items() if value not in (None, "", [], {})}
+
+
+def upload_context(facts):
+    """Grounding for an uploaded RNA profile, which has no cell-line identity."""
+    context = dict(facts)
+    context["drug"] = "Nutlin-3a (-)"
+    context["cell_line_name"] = None
+    return {key: value for key, value in context.items() if value is not None}
+
+
+def evidence_for(label, question="", *, limit=4, topic=None, case=None):
+    if case:
+        hits = retrieve(question, limit=limit, topic=topic, case=case)
+    else:
+        hits = retrieve(question or DEFAULT_QUERIES[label], limit=limit, topic=topic)
     return [as_reference(item) for item in hits]
 
 
@@ -82,13 +142,17 @@ def cases():
     return jsonify({
         "cases": CASES.reset_index()[["model_id", "cancer_type"]].to_dict("records"),
         "live_generation": live_available(),
-        "library": library_index().stats(),
+        "library": {**library_index().stats(), "embeddings": dict(EMBED_STATE)},
     })
 
 
 @app.get("/api/library")
 def library():
-    return jsonify(**library_index().stats(), live_generation=live_available())
+    return jsonify(
+        **library_index().stats(),
+        live_generation=live_available(),
+        embeddings=dict(EMBED_STATE),
+    )
 
 
 @app.get("/api/cases/<model_id>")
@@ -97,7 +161,11 @@ def case(model_id):
         return jsonify(error="Choose a cell-line ID from the list."), 404
     result = CASES.loc[model_id].drop(["ln_ic50", "actual", "absolute_error"]).to_dict()
     label = display_label(result["predicted"])
-    return jsonify(model_id=model_id, label=label, evidence=evidence_for(label), **result)
+    context = case_context(model_id)
+    return jsonify(
+        model_id=model_id, label=label, context=context,
+        evidence=evidence_for(label, case=context), **result,
+    )
 
 
 @app.get("/api/cases/<model_id>/measurement")
@@ -132,30 +200,33 @@ def explanation():
     if isinstance(model_id, str) and not token:
         if model_id not in CASES.index:
             return jsonify(error="Cell line was not found."), 404
-        row = CASES.loc[model_id]
-        facts = {
-            "cell_line": model_id, "cancer_type": row.cancer_type,
-            "prediction": display_label(row.predicted),
-            "resistance_score": row.resistance_score, "predicted_ln_ic50": row.predicted_ln_ic50,
-        }
+        facts = case_context(model_id)
     elif isinstance(token, str) and not model_id:
         try:
-            facts = PREDICTION_CONTEXT.loads(token)
+            facts = upload_context(PREDICTION_CONTEXT.loads(token))
         except BadSignature:
             return jsonify(error="Run the RNA prediction again to refresh its literature context."), 400
     else:
         return jsonify(error="Select a held-out case or run an RNA prediction first."), 400
-    facts["drug"] = "Nutlin-3a (-)"
     notices = []
     evidence = []
     if scope == "pubmed":
-        evidence, notice = live_search(question or DEFAULT_QUERIES[facts["prediction"]], limit=limit)
+        evidence, notice = live_search(question, limit=limit, case=facts)
         evidence = [as_reference(item) for item in evidence]
         if notice:
             notices.append(notice)
     if not evidence:
-        evidence = evidence_for(facts["prediction"], question, limit=limit, topic=topic)
-    result = {"evidence": evidence, "scope": EVIDENCE_LIMIT, "retrieval": library_index().stats()["retrieval"]}
+        evidence = evidence_for(facts["prediction"], question, limit=limit, topic=topic, case=facts)
+    grounding = " · ".join(filter(None, [
+        facts.get("cell_line_name"), facts.get("cancer_type_detail") or facts.get("cancer_type"),
+        f"predicted {facts['prediction'].lower()}",
+    ]))
+    result = {
+        "evidence": evidence,
+        "scope": EVIDENCE_LIMIT,
+        "retrieval": library_index().stats()["retrieval"],
+        "grounded_on": grounding,
+    }
     if not evidence:
         return jsonify(**result, mode="no_match", notice=" ".join(notices))
     if mode == "retrieve":
@@ -261,15 +332,28 @@ def warm_dense_index():
     from nutlin_retrieval import embedding_settings
 
     store = library_index()
-    if store.dense_ready or embedding_settings() is None:
+    if store.dense_ready:
+        EMBED_STATE.update(state="ready", detail="Embedding cache loaded from disk.")
         return
+    if embedding_settings() is None:
+        EMBED_STATE.update(
+            state="no_key",
+            detail="No API key found, so the assistant is using keyword search.",
+        )
+        return
+
+    EMBED_STATE.update(state="building", detail=f"Embedding {len(store.entries)} passages…")
 
     def build():
         try:
             count = store.build_dense()
-            print(f"Embedded {count} literature passages for hybrid search.", flush=True)
+            message = f"Embedded {count} literature passages for hybrid search."
+            EMBED_STATE.update(state="ready", detail=message)
+            print(message, flush=True)
         except Exception as error:  # noqa: BLE001 - never block app startup
-            print(f"Hybrid search unavailable, using keyword search: {error}", flush=True)
+            detail = f"{type(error).__name__}: {error}"
+            EMBED_STATE.update(state="failed", detail=detail)
+            print(f"Hybrid search unavailable, using keyword search. {detail}", flush=True)
 
     threading.Thread(target=build, daemon=True).start()
 

@@ -112,13 +112,14 @@
     </section>
   </main>
   <template id="evidence-assistant">
+    <p class="case-grounding" data-grounding hidden></p>
     <p class="library-meta" data-library hidden></p>
     <div class="literature-thread" aria-live="polite"></div>
     <form class="literature-form" hidden>
       <label>Literature question
         <input name="question" maxlength="250" autocomplete="off" placeholder="How does Nutlin-3a act on MDM2?">
       </label>
-      <div class="quick" aria-label="Suggested questions">
+      <div class="quick" data-suggestions aria-label="Suggested questions">
         <button class="quiet" type="button" data-question="How does Nutlin-3a act on MDM2 and p53?">Drug mechanism</button>
         <button class="quiet" type="button" data-question="Why can wild-type p53 cell lines respond differently to Nutlin-3a?">Resistance biology</button>
         <button class="quiet" type="button" data-question="How well does gene expression predict drug sensitivity in cell lines?">Expression models</button>

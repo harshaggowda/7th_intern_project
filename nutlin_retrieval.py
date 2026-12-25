@@ -123,6 +123,7 @@ class Index:
         passages = [passage(entry) for entry in self.entries]
         self.vectorizer = TfidfVectorizer(stop_words="english", ngram_range=(1, 2), min_df=1)
         self.lexical = self.vectorizer.fit_transform(passages)
+        self.lowered = [text.lower() for text in passages]
         self.dense = self._load_cache()
 
     def _load_cache(self):
@@ -177,7 +178,21 @@ class Index:
             return None
         return self.dense @ vector
 
-    def search(self, question, *, limit=4, topic=None):
+    def _boost(self, terms):
+        """Reward passages that actually mention this case's cell line or tumour type."""
+        bonus = np.zeros(len(self.entries), dtype=np.float32)
+        hits = [[] for _ in self.entries]
+        for term, weight in terms or []:
+            needle = term.lower().strip()
+            if len(needle) < 3:
+                continue
+            for i, text in enumerate(self.lowered):
+                if needle in text:
+                    bonus[i] += weight
+                    hits[i].append(term)
+        return bonus, hits
+
+    def search(self, question, *, limit=4, topic=None, boost_terms=None):
         question = (question or "").strip()
         if not question:
             return []
@@ -188,6 +203,9 @@ class Index:
         else:
             combined = DENSE_WEIGHT * _scale(dense) + (1 - DENSE_WEIGHT) * _scale(lexical)
             mode = "hybrid"
+        bonus, hits = self._boost(boost_terms)
+        base = combined
+        combined = combined + bonus
         allowed = [
             i for i, entry in enumerate(self.entries)
             if topic in (None, "all") or entry.get("topic") == topic
@@ -201,6 +219,9 @@ class Index:
             entry["score"] = round(float(combined[i]), 4)
             entry["lexical_score"] = round(float(lexical[i]), 4)
             entry["dense_score"] = round(float(dense[i]), 4) if dense is not None else None
+            entry["base_score"] = round(float(base[i]), 4)
+            entry["case_bonus"] = round(float(bonus[i]), 4)
+            entry["case_terms"] = hits[i]
             entry["retrieval"] = mode
             results.append(entry)
         return results
@@ -235,34 +256,138 @@ def reload_index():
     return index()
 
 
-def retrieve(question, *, limit=4, topic=None):
-    return index().search(question, limit=limit, topic=topic)
+CASE_NAME_WEIGHT = 0.30
+CASE_TYPE_WEIGHT = 0.12
+CASE_TISSUE_WEIGHT = 0.07
 
 
-def live_search(question, *, limit=4):
+def case_boost_terms(case):
+    """Terms whose presence in a passage makes it more relevant to this cell line."""
+    if not case:
+        return []
+    terms = []
+    for name in filter(None, [case.get("cell_line_name"), *(case.get("synonyms") or [])[:3]]):
+        terms.append((name, CASE_NAME_WEIGHT))
+    for key, weight in (
+        ("cancer_type_detail", CASE_TYPE_WEIGHT),
+        ("cancer_type", CASE_TYPE_WEIGHT),
+        ("tissue", CASE_TISSUE_WEIGHT),
+    ):
+        value = case.get(key)
+        if value:
+            terms.append((value, weight))
+    return terms
+
+
+def case_query(question, case):
+    """Expand a question with the case's tumour context, or build a default query."""
+    question = (question or "").strip()
+    if not case:
+        return question
+    tumour = case.get("cancer_type_detail") or case.get("cancer_type") or ""
+    if question:
+        # Light augmentation only: the boost handles exact name matches, and a long
+        # query would dilute the question's own embedding.
+        return " ".join(filter(None, [question, tumour]))
+    direction = "resistance" if case.get("prediction") == "More resistant" else "sensitivity"
+    return " ".join(filter(None, [
+        "Nutlin-3a MDM2 p53", direction, tumour, case.get("tissue", ""),
+    ]))
+
+
+def retrieve(question, *, limit=4, topic=None, case=None):
+    return index().search(
+        case_query(question, case), limit=limit, topic=topic,
+        boost_terms=case_boost_terms(case),
+    )
+
+
+# Nutlin-specific terms. Plain "p53" matches clinical case reports, so it is only
+# used together with the laboratory context terms below.
+DRUG_TERMS = (
+    '("nutlin"[Title/Abstract] OR "MDM2 inhibitor"[Title/Abstract] '
+    'OR "MDM2 antagonist"[Title/Abstract] OR "MDM2-p53"[Title/Abstract])'
+)
+LAB_TERMS = (
+    '("cell line"[Title/Abstract] OR "cell lines"[Title/Abstract] '
+    'OR "IC50"[Title/Abstract] OR "drug sensitivity"[Title/Abstract] '
+    'OR "drug response"[Title/Abstract])'
+)
+PATHWAY_TERMS = '("MDM2"[Title/Abstract] OR "p53"[Title/Abstract] OR "TP53"[Title/Abstract])'
+
+
+def usable_cell_name(name):
+    """Short names like "M14" match unrelated PubMed records, so require specificity."""
+    name = (name or "").strip()
+    if len(name) < 5:
+        return False
+    return any(character.isdigit() for character in name) or "-" in name or " " in name
+
+
+def live_queries(question, case):
+    """PubMed queries from most to least cell-line specific.
+
+    Names and tumour types are restricted to Title/Abstract: an unqualified
+    [All Fields] match on a short cell-line token returns mostly noise.
+    """
+    question = (question or "").strip()
+    if not case:
+        return [query for query in [question] if query]
+    names = [n for n in [case.get("cell_line_name"), *(case.get("synonyms") or [])[:2]]
+             if usable_cell_name(n)]
+    tumour = case.get("cancer_type_detail") or case.get("cancer_type") or ""
+    tissue = case.get("tissue") or ""
+    asked = f" AND ({question})" if question else ""
+    # Every query keeps a Nutlin/MDM2 constraint, and pathway-only queries also
+    # require laboratory context. Dropping these to force a hit returns clinical
+    # case reports that merely mention the tumour type, which is worse than
+    # falling back to the case-boosted local corpus.
+    queries = []
+    if names:
+        joined = " OR ".join(f'"{n}"[Title/Abstract]' for n in names)
+        queries.append(f"({joined}) AND {PATHWAY_TERMS}")
+    for subject in filter(None, [tumour, tissue]):
+        tagged = f'"{subject}"[Title/Abstract]'
+        if question:
+            queries.append(f"{tagged} AND {DRUG_TERMS}{asked}")
+        queries.append(f"{tagged} AND {DRUG_TERMS} AND {LAB_TERMS}")
+    return queries
+
+
+def live_search(question, *, limit=4, case=None):
     """Query PubMed directly for papers outside the cached corpus.
 
-    Returns (results, notice). Network failures surface as a notice rather than an
+    Tries the most cell-line-specific query first and falls back to the tumour type.
+    Returns (results, notice); network failures surface as a notice rather than an
     exception so the caller can fall back to the local corpus.
     """
     import build_corpus
 
-    question = (question or "").strip()
-    if not question:
+    queries = live_queries(question, case)
+    if not queries:
         return [], "Type a question before searching PubMed."
     known = {entry["id"] for entry in index().entries}
+    records, used = [], ""
     try:
-        pmids = build_corpus.search(question, limit + 6)
-        records = build_corpus.fetch([pmid for pmid in pmids if f"PMID:{pmid}" not in known][:limit])
+        for query in queries:
+            pmids = build_corpus.search(query, limit + 6)
+            fresh = [pmid for pmid in pmids if f"PMID:{pmid}" not in known][:limit]
+            if not fresh:
+                continue
+            records = build_corpus.fetch(fresh)
+            if records:
+                used = query
+                break
     except (OSError, ValueError, KeyError) as error:
         return [], f"PubMed could not be reached ({type(error).__name__}). Showing the local corpus instead."
     if not records:
-        return [], "PubMed returned no new papers for that question. Showing the local corpus instead."
+        return [], "PubMed returned no new papers for this cell line. Showing the local corpus instead."
     for record in records:
         record["topic"] = "live PubMed"
         record["pinned"] = False
         record["retrieval"] = "live"
         record["score"] = None
+        record["matched_query"] = used
     return records[:limit], ""
 
 

@@ -59,10 +59,32 @@ python nutlin_retrieval.py --build          # embed and cache the corpus
 python nutlin_retrieval.py --query "why does MDM2 amplification matter"
 ```
 
+### Grounding in the selected cell line
+
+Retrieval is tied to the case you are looking at, not to Nutlin-3a in general. Selecting a held-out case builds a context from `data/cell_lines.json`, which maps each Sanger model ID to its real identity from the Cell Model Passports model list — so SIDM01139 is known to be **PANC-02-03**, a pancreatic adenocarcinoma, MSS, adherent. All 943 held-out lines are named.
+
+That context shapes three things:
+
+1. **Query expansion.** The question is augmented with the line's tumour subtype before embedding, so "why is this resistant?" is read as a question about pancreatic adenocarcinoma.
+2. **Case boosting.** Passages mentioning the cell line name, its synonyms, the tumour subtype or the tissue are promoted (+0.30 for a name, +0.12 for a tumour type, +0.07 for a tissue). Papers that matched this way carry a `mentions …` badge.
+3. **Answer framing.** The model receives the line's name, tissue, subtype, MSI status, predicted class, score, predicted LN_IC50, and **how accurate the ensembles were on held-out lines of that same cancer type**, and is told to name the tumour type and to flag when the retrieved studies are about a different one.
+
+The practical effect: the same question returns different papers per line — pancreatic pharmacogenomics for PANC-02-03, MDM2 degradation in melanoma for M14, a colorectal MDM2 inhibitor study for NCI-H747.
+
+Uploaded RNA profiles have no cell-line identity, so they are grounded on the predicted class alone. The app says so rather than implying otherwise.
+
+Rebuild the identity table after changing the held-out cases:
+
+```sh
+curl -o model_list.csv.gz https://cog.sanger.ac.uk/cmp/download/model_list_latest.csv.gz
+gunzip model_list.csv.gz
+python build_cell_lines.py model_list.csv
+```
+
 ### Interactive controls
 
 - **Follow-up questions.** Answers accumulate in a thread and the last six turns are sent back as context, so you can ask "and how was that measured?" without restating the question. **Clear thread** starts over.
-- **Search scope.** *Local library* uses the cached corpus. *PubMed, live* queries NCBI E-utilities at question time and returns papers that are **not** in the corpus, tagged with a `live PubMed` badge. If PubMed is unreachable, the app says so and falls back to the local library.
+- **Search scope.** *Local library* uses the cached corpus. *PubMed, live* queries NCBI E-utilities at question time for papers **not** in the corpus, tagged with a `live PubMed` badge. It searches for the cell line by name first, then the tumour subtype, and every query keeps a Nutlin/MDM2 constraint. For many lines no such literature exists; the app then says "no new papers for this cell line" and falls back to the local library rather than returning loosely matched clinical reports. Treat live results as best-effort — the curated corpus is the reliable path.
 - **Topic filter** narrows retrieval to one of the four harvest topics or the curated set.
 - **Papers** chooses how many sources to retrieve, from 3 to 8.
 - Every source shows a relevance bar, its topic badge, and an expandable abstract.

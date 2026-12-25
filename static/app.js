@@ -54,6 +54,9 @@ function sourceItem(source) {
   meta.append(document.createTextNode(source.reference + " · " + source.id));
   if (source.topic) meta.append(element("span", source.topic, "badge"));
   if (source.retrieval === "live") meta.append(element("span", "live PubMed", "badge live"));
+  for (const term of (source.case_terms || []).slice(0, 2)) {
+    meta.append(element("span", "mentions " + term, "badge case-hit"));
+  }
   item.append(meta);
 
   if (typeof source.score === "number") {
@@ -99,6 +102,11 @@ function mountEvidence(container) {
   const status = container.querySelector(".literature-status");
   const scope = container.querySelector(".evidence-scope");
   const meta = container.querySelector("[data-library]");
+  const grounding = container.querySelector("[data-grounding]");
+  const suggestions = form.querySelector("[data-suggestions]");
+  const baseSuggestions = Array.from(suggestions.children).map((button) => ({
+    label: button.textContent, question: button.dataset.question,
+  }));
   let context = null;
   let version = 0;
   let history = [];
@@ -110,7 +118,14 @@ function mountEvidence(container) {
       const engine = library.retrieval === "hybrid"
         ? "hybrid search: embeddings + keywords"
         : "keyword search only";
-      meta.textContent = "Library of " + library.papers + " papers · " + engine;
+      const embeddings = library.embeddings || {};
+      const extra = {
+        building: " · building embeddings…",
+        failed: " · embeddings failed, see terminal",
+        no_key: " · no API key",
+      }[embeddings.state] || "";
+      meta.textContent = "Library of " + library.papers + " papers · " + engine + extra;
+      meta.title = embeddings.detail || "";
       meta.hidden = false;
       const topic = form.elements.topic;
       if (topic && topic.options.length === 1 && library.topics) {
@@ -213,20 +228,72 @@ function mountEvidence(container) {
     question.value = "";
     question.focus();
   });
-  for (const button of form.querySelectorAll("[data-question]")) {
-    button.addEventListener("click", () => {
-      question.value = button.dataset.question;
-      ask(liveEnabled ? "generate" : "retrieve");
-    });
+  function describeCase(info) {
+    if (!info) {
+      grounding.hidden = true;
+      return;
+    }
+    const name = info.cell_line_name;
+    const tumour = info.cancer_type_detail || info.cancer_type;
+    const parts = [];
+    if (name) parts.push(name);
+    if (info.model_id && name) parts.push("(" + info.model_id + ")");
+    else if (info.model_id) parts.push(info.model_id);
+    if (tumour) parts.push("· " + tumour);
+    if (info.prediction) parts.push("· predicted " + info.prediction.toLowerCase());
+    const reliability = info.model_reliability_for_this_cancer_type;
+    let tail = "";
+    if (reliability && typeof reliability.accuracy === "number") {
+      tail = " On held-out " + (tumour || "lines") + " the ensemble was correct " +
+        pct(reliability.accuracy) + " of the time (n=" + reliability.held_out_lines + ").";
+    }
+    grounding.replaceChildren(
+      element("strong", name ? "Answers grounded in " + parts.join(" ") : "Answers grounded in this prediction"),
+      document.createTextNode(tail),
+    );
+    grounding.hidden = false;
+  }
+
+  function setSuggestions(info) {
+    const items = [];
+    const tumour = info && (info.cancer_type_detail || info.cancer_type);
+    const name = info && info.cell_line_name;
+    if (name && info.prediction) {
+      items.push({
+        label: "Why this prediction?",
+        question: "Why might " + name + ", a " + tumour + " line, be " +
+          info.prediction.toLowerCase().replace("more ", "more ") + " to Nutlin-3a?",
+      });
+    }
+    if (tumour) {
+      items.push({label: "This tumour type", question: "What is known about Nutlin-3a or MDM2 inhibition in " + tumour + "?"});
+    }
+    if (name) {
+      items.push({label: "This cell line", question: "What has been published about the " + name + " cell line?"});
+    }
+    const chosen = items.concat(baseSuggestions).slice(0, 4);
+    suggestions.replaceChildren(...chosen.map((item) => {
+      const button = element("button", item.label, "quiet");
+      button.type = "button";
+      button.dataset.question = item.question;
+      button.title = item.question;
+      button.addEventListener("click", () => {
+        question.value = button.dataset.question;
+        ask(liveEnabled ? "generate" : "retrieve");
+      });
+      return button;
+    }));
   }
 
   return {
     updateAvailability,
-    reset(nextContext, references = []) {
+    reset(nextContext, references = [], info = null) {
       version += 1;
       context = nextContext;
       history = [];
       question.value = "";
+      describeCase(context ? info : null);
+      setSuggestions(context ? info : null);
       form.hidden = !context;
       form.querySelectorAll("button").forEach((button) => { button.disabled = false; });
       clear.hidden = true;
@@ -266,7 +333,7 @@ async function showCase(id) {
     if (current !== requestNumber) return;
     activeCase = row.model_id;
     renderPrediction($("case-result"), row, row.model_id + " · " + row.cancer_type + " · Fold " + row.fold);
-    caseLiterature.reset({model_id: row.model_id}, row.evidence);
+    caseLiterature.reset({model_id: row.model_id}, row.evidence, row.context);
     $("reveal").disabled = false;
   } catch (error) {
     if (current === requestNumber) $("case-status").textContent = error.message;
@@ -331,7 +398,9 @@ async function submitProfile(getFile, isExample) {
       ? "Bundled example · SIDM01139 was included in the final fit."
       : "Uploaded RNA profile · Final fitted ensembles";
     renderPrediction($("upload-result"), result, context);
-    uploadLiterature.reset({prediction_context: result.prediction_context}, result.evidence);
+    uploadLiterature.reset({prediction_context: result.prediction_context}, result.evidence, {
+      prediction: result.label, model_id: isExample ? "SIDM01139" : null,
+    });
     $("upload-status").textContent = "";
   } catch (error) {
     $("upload-status").textContent = error.message;
