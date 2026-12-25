@@ -30,6 +30,7 @@ EMBED_DIMENSIONS = 768
 BATCH_SIZE = 32
 BATCH_PAUSE = 1.5          # seconds between batches, to stay under per-minute limits
 RETRY_ATTEMPTS = 7
+QUERY_ATTEMPTS = 2       # a live question waits briefly, then falls back to keywords
 RETRY_BASE_DELAY = 4.0
 MAX_RETRY_DELAY = 90.0
 
@@ -74,7 +75,7 @@ def embedding_settings(kind="document"):
     return None
 
 
-def embed_texts(texts, *, settings=None, timeout=60, progress=None):
+def embed_texts(texts, *, settings=None, timeout=60, progress=None, attempts=None):
     """Embed a list of texts. Raises OSError / ValueError when the API is unusable.
 
     Free embedding tiers rate-limit aggressively, so 429 and 5xx responses are
@@ -91,17 +92,19 @@ def embed_texts(texts, *, settings=None, timeout=60, progress=None):
     url, model, key = settings
     headers = {"Authorization": f"Bearer {key}", "Content-Type": "application/json"}
 
+    limit = RETRY_ATTEMPTS if attempts is None else max(1, attempts)
+
     def call(payload):
         """One request, retrying rate limits and transient server errors."""
         delay = RETRY_BASE_DELAY
-        for attempt in range(RETRY_ATTEMPTS):
+        for attempt in range(limit):
             request = Request(url, data=_json.dumps(payload).encode(), headers=headers)
             try:
                 with urlopen(request, timeout=timeout) as response:
                     return _json.load(response)
             except HTTPError as error:
                 retryable = error.code == 429 or 500 <= error.code < 600
-                if not retryable or attempt == RETRY_ATTEMPTS - 1:
+                if not retryable or attempt == limit - 1:
                     raise _detailed(error)
                 header = (error.headers or {}).get("Retry-After", "")
                 wait = float(header) if header.replace(".", "", 1).isdigit() else delay
@@ -274,7 +277,11 @@ def _scale(scores):
 
 @lru_cache(maxsize=256)
 def _query_vector(question, _fingerprint):
-    return embed_texts([question], timeout=20)[0]
+    # A question must not block the page while a build-length backoff runs, so
+    # give up quickly and let the caller fall back to lexical scoring.
+    return embed_texts(
+        [question], timeout=15, attempts=QUERY_ATTEMPTS, settings=embedding_settings(),
+    )[0]
 
 
 _INDEX = None
