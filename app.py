@@ -18,7 +18,7 @@ from flask import Flask, jsonify, request, send_from_directory
 from itsdangerous import BadSignature, URLSafeSerializer
 from urllib.error import URLError
 
-from nutlin_rag import generate_with_llm, generation_settings
+from nutlin_rag import generate_with_llm, generation_settings, suggest_questions
 from nutlin_retrieval import index as library_index, live_search, retrieve
 from nutlin_regression import regression_values
 
@@ -174,6 +174,56 @@ def measurement(model_id):
         return jsonify(error="Cell line was not found."), 404
     row = CASES.loc[model_id]
     return jsonify(ln_ic50=row.ln_ic50, label=display_label(row.actual), absolute_error=row.absolute_error)
+
+
+def fallback_questions(facts):
+    """Case-specific questions used when the model cannot be reached."""
+    name = facts.get("cell_line_name")
+    tumour = facts.get("cancer_type_detail") or facts.get("cancer_type")
+    prediction = (facts.get("prediction") or "").lower()
+    questions = []
+    if name and tumour and prediction:
+        article = "an" if tumour[:1].upper() in "AEIOU" else "a"
+        questions.append(f"Why might {name}, {article} {tumour} line, be {prediction} to Nutlin-3a?")
+    if tumour:
+        questions.append(f"What is known about Nutlin-3a or MDM2 inhibition in {tumour}?")
+    if name:
+        questions.append(f"What has been published about the {name} cell line?")
+    questions.append("How does Nutlin-3a act on MDM2 and p53?")
+    questions.append("How reliable is gene expression for predicting drug sensitivity?")
+    return questions[:5]
+
+
+@lru_cache(maxsize=512)
+def questions_for(model_id):
+    """Generated questions for a held-out case, cached so re-selecting is instant."""
+    facts = case_context(model_id)
+    generated = suggest_questions(facts)
+    return tuple(generated) if generated else tuple(fallback_questions(facts))
+
+
+@app.post("/api/questions")
+def questions():
+    body = request.get_json(silent=True)
+    if not isinstance(body, dict):
+        return jsonify(error="Select a held-out case or run an RNA prediction first."), 400
+    model_id = body.get("model_id")
+    token = body.get("prediction_context")
+    if isinstance(model_id, str) and not token:
+        if model_id not in CASES.index:
+            return jsonify(error="Cell line was not found."), 404
+        items = list(questions_for(model_id))
+        return jsonify(questions=items, generated=live_available())
+    if isinstance(token, str) and not model_id:
+        try:
+            facts = upload_context(PREDICTION_CONTEXT.loads(token))
+        except BadSignature:
+            return jsonify(error="Run the RNA prediction again to refresh its context."), 400
+        generated = suggest_questions(facts) if live_available() else []
+        return jsonify(
+            questions=generated or fallback_questions(facts), generated=bool(generated),
+        )
+    return jsonify(error="Select a held-out case or run an RNA prediction first."), 400
 
 
 @app.post("/api/evidence")

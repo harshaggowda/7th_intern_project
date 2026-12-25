@@ -108,10 +108,6 @@ footer { margin: 0 auto; max-width: 1240px; padding: 0 34px 25px; color: var(--m
 }
 
 /* Literature assistant: library meta, conversation thread, scored sources */
-.library-meta { font-size: .78rem; color: var(--muted); margin: 0 0 10px; padding: 6px 9px; background: #eef4f2; border: 1px solid #dbe8e3; border-radius: 7px; }
-.literature-controls { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 11px; }
-.literature-controls label { font-size: .78rem; color: var(--muted); display: flex; flex-direction: column; gap: 4px; }
-.literature-controls select { font: inherit; font-size: .82rem; padding: 5px 7px; border: 1px solid #b8cdc7; border-radius: 6px; background: #fff; color: var(--ink); }
 .literature-thread { display: flex; flex-direction: column; gap: 12px; margin-bottom: 13px; max-height: 560px; overflow-y: auto; }
 .literature-thread:empty { display: none; }
 .turn { border: 1px solid var(--line); border-radius: 9px; padding: 11px 12px; background: var(--paper); }
@@ -131,6 +127,12 @@ a.citation { font-size: .78rem; font-weight: 650; white-space: nowrap; }
 .evidence-list details.abstract { margin-top: 5px; }
 .evidence-list details.abstract summary { font-size: .76rem; color: var(--accent-dark); cursor: pointer; }
 .evidence-list details.abstract p { margin-top: 5px; }
-.case-grounding { font-size: .82rem; margin: 0 0 9px; padding: 8px 11px; border-radius: 7px; background: #e6f1ed; border: 1px solid #cde1da; color: #1d4a3e; line-height: 1.45; }
-.case-grounding strong { display: block; color: #0b3b30; }
 .badge.case-hit { background: #dceaff; color: #1c3f73; }
+
+/* Suggested questions: full-text chips under the ask box */
+.suggestions { margin-top: 13px; }
+.suggestions-title { font-size: .76rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 0 0 7px; }
+.suggestion-list { display: flex; flex-direction: column; gap: 6px; }
+button.suggestion { text-align: left; font-size: .85rem; font-weight: 450; line-height: 1.35; padding: 9px 11px; min-height: 0; width: 100%; color: var(--ink); background: #f4f8f7; border: 1px solid #dbe8e3; border-radius: 8px; cursor: pointer; white-space: normal; overflow-wrap: break-word; }
+button.suggestion:hover { background: #e9f3ef; border-color: #b8cdc7; }
+.literature-form label { font-size: .84rem; font-weight: 600; }

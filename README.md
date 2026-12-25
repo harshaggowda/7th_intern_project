@@ -81,13 +81,18 @@ gunzip model_list.csv.gz
 python build_cell_lines.py model_list.csv
 ```
 
-### Interactive controls
+### Using the assistant
 
-- **Follow-up questions.** Answers accumulate in a thread and the last six turns are sent back as context, so you can ask "and how was that measured?" without restating the question. **Clear thread** starts over.
-- **Search scope.** *Local library* uses the cached corpus. *PubMed, live* queries NCBI E-utilities at question time for papers **not** in the corpus, tagged with a `live PubMed` badge. It searches for the cell line by name first, then the tumour subtype, and every query keeps a Nutlin/MDM2 constraint. For many lines no such literature exists; the app then says "no new papers for this cell line" and falls back to the local library rather than returning loosely matched clinical reports. Treat live results as best-effort — the curated corpus is the reliable path.
-- **Topic filter** narrows retrieval to one of the four harvest topics or the curated set.
-- **Papers** chooses how many sources to retrieve, from 3 to 8.
-- Every source shows a relevance bar, its topic badge, and an expandable abstract.
+The panel is deliberately plain: an ask box, suggested questions, and the papers.
+
+1. **Ask a question** about the selected cell line, or click one of the suggestions.
+2. **Suggested questions are generated for the case.** When a cell line is selected the app asks the model for four or five questions a student would usefully ask about *that* line — its tumour type, why it might respond as predicted, and how far the prediction can be trusted. They are cached per cell line, so re-selecting is instant. Without an API key, or if generation fails, the app falls back to locally composed questions built from the same case data and labels them "suggested locally".
+3. **Up to four papers** are returned per question, each with a relevance bar, topic badge and expandable abstract.
+4. **Follow-ups** accumulate in a thread; the last six turns are sent back as context, so "and how was that measured?" works without restating. **Clear thread** starts over.
+
+**Ask** generates a cited answer; **Find papers** does local retrieval only, with no API call.
+
+Live PubMed search still exists in the backend (`scope_source: "pubmed"` on `/api/evidence`), but it is no longer exposed in the UI. It searches the cell line by name, then the tumour subtype, always constrained to Nutlin/MDM2 terms, and falls back to the local corpus when no such paper exists.
 
 ### Rebuilding the corpus
 

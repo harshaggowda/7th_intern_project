@@ -112,45 +112,22 @@
     </section>
   </main>
   <template id="evidence-assistant">
-    <p class="case-grounding" data-grounding hidden></p>
-    <p class="library-meta" data-library hidden></p>
     <div class="literature-thread" aria-live="polite"></div>
     <form class="literature-form" hidden>
-      <label>Literature question
-        <input name="question" maxlength="250" autocomplete="off" placeholder="How does Nutlin-3a act on MDM2?">
+      <label>Ask a question about this cell line
+        <input name="question" maxlength="250" autocomplete="off" placeholder="Type your question, or pick one below">
       </label>
-      <div class="quick" data-suggestions aria-label="Suggested questions">
-        <button class="quiet" type="button" data-question="How does Nutlin-3a act on MDM2 and p53?">Drug mechanism</button>
-        <button class="quiet" type="button" data-question="Why can wild-type p53 cell lines respond differently to Nutlin-3a?">Resistance biology</button>
-        <button class="quiet" type="button" data-question="How well does gene expression predict drug sensitivity in cell lines?">Expression models</button>
-        <button class="quiet" type="button" data-question="Which pharmacogenomic screens are used to validate drug-response predictions?">Screens and data</button>
-      </div>
-      <div class="literature-controls">
-        <label>Search
-          <select name="scope_source">
-            <option value="local">Local library</option>
-            <option value="pubmed">PubMed, live</option>
-          </select>
-        </label>
-        <label>Topic
-          <select name="topic"><option value="">All topics</option></select>
-        </label>
-        <label>Papers
-          <select name="limit">
-            <option value="3">3</option>
-            <option value="4" selected>4</option>
-            <option value="6">6</option>
-            <option value="8">8</option>
-          </select>
-        </label>
-      </div>
       <div class="literature-actions">
-        <button type="submit">Explain with AI</button>
+        <button type="submit">Ask</button>
         <button class="outline" type="button" data-retrieve>Find papers</button>
         <button class="quiet" type="button" data-clear hidden>Clear thread</button>
       </div>
+      <div class="suggestions" data-suggestions hidden>
+        <p class="suggestions-title" data-suggestions-title>Questions you might ask</p>
+        <div class="suggestion-list" data-suggestion-list></div>
+      </div>
       <p class="note" data-ai-setup hidden>Connect a Gemini or OpenAI API key to enable explanations. See README.md for setup.</p>
-      <p class="note" data-generation-note hidden>AI generation sends the typed question, prediction summary, and retrieved passages to the configured API. RNA values stay local.</p>
+      <p class="note" data-generation-note hidden>Asking sends the question, prediction summary, and retrieved passages to the configured API. RNA values stay local.</p>
     </form>
     <p class="note literature-status" role="status"></p>
     <p class="note evidence-scope" hidden>Published evidence provides context. The RNA model cannot establish a mutation or mechanism for this specific cell line.</p>
