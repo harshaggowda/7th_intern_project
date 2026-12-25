@@ -7,6 +7,7 @@ let activeCase = "";
 let requestNumber = 0;
 let benchmarkLoaded = false;
 let liveEnabled = false;
+let library = null;
 
 function element(tag, text, className) {
   const node = document.createElement(tag);
@@ -41,26 +42,47 @@ function renderPrediction(container, row, context) {
   );
 }
 
+function sourceItem(source) {
+  const item = element("li");
+  const link = element("a", source.title || source.reference);
+  link.href = source.url;
+  link.target = "_blank";
+  link.rel = "noopener noreferrer";
+  item.append(link);
+
+  const meta = element("p", null, "source-reference");
+  meta.append(document.createTextNode(source.reference + " · " + source.id));
+  if (source.topic) meta.append(element("span", source.topic, "badge"));
+  if (source.retrieval === "live") meta.append(element("span", "live PubMed", "badge live"));
+  item.append(meta);
+
+  if (typeof source.score === "number") {
+    const bar = element("div", null, "score");
+    const fill = element("div", null, "score-fill");
+    fill.style.width = Math.max(4, Math.round(source.score * 100)) + "%";
+    bar.append(fill, element("span", "relevance " + number(source.score, 2), "score-label"));
+    item.append(bar);
+  }
+
+  const abstract = String(source.summary || "");
+  if (abstract.length > 260) {
+    const details = element("details", null, "abstract");
+    details.append(element("summary", "Abstract"), element("p", abstract));
+    item.append(details);
+  } else if (abstract) {
+    item.append(element("p", abstract));
+  }
+  return item;
+}
+
 function renderEvidence(container, references, heading) {
-  if (references.length === 0) {
+  if (!references || references.length === 0) {
     container.replaceChildren();
     container.hidden = true;
     return;
   }
   const list = element("ul", null, "evidence-list");
-  for (const source of references) {
-    const item = element("li");
-    const link = element("a", source.title || source.reference);
-    link.href = source.url;
-    link.target = "_blank";
-    link.rel = "noopener noreferrer";
-    item.append(
-      link,
-      element("p", source.reference + " · " + source.id, "source-reference"),
-      element("p", source.summary),
-    );
-    list.append(item);
-  }
+  for (const source of references) list.append(sourceItem(source));
   container.replaceChildren(element("h3", heading), list);
   container.hidden = false;
 }
@@ -70,31 +92,47 @@ function mountEvidence(container) {
   const form = container.querySelector("form");
   const question = form.elements.question;
   const retrieve = form.querySelector("[data-retrieve]");
+  const clear = form.querySelector("[data-clear]");
   const setup = form.querySelector("[data-ai-setup]");
   const note = form.querySelector("[data-generation-note]");
-  const sources = container.querySelector(".literature-sources");
+  const thread = container.querySelector(".literature-thread");
   const status = container.querySelector(".literature-status");
-  const answer = container.querySelector(".literature-answer");
   const scope = container.querySelector(".evidence-scope");
+  const meta = container.querySelector("[data-library]");
   let context = null;
   let version = 0;
+  let history = [];
 
   function updateAvailability() {
     setup.hidden = liveEnabled;
     note.hidden = !liveEnabled;
+    if (library) {
+      const engine = library.retrieval === "hybrid"
+        ? "hybrid search: embeddings + keywords"
+        : "keyword search only";
+      meta.textContent = "Library of " + library.papers + " papers · " + engine;
+      meta.hidden = false;
+      const topic = form.elements.topic;
+      if (topic && topic.options.length === 1 && library.topics) {
+        for (const [name, count] of Object.entries(library.topics)) {
+          const option = element("option", name + " (" + count + ")");
+          option.value = name;
+          topic.append(option);
+        }
+      }
+    }
   }
 
-  function showSummary(summary, evidence) {
+  function citedAnswer(node, summary, evidence) {
     const refs = new Map(evidence.map((source) => ["[" + source.id + "]", source]));
     const cited = new Set();
-    answer.replaceChildren(element("h3", "AI explanation"));
     for (const line of summary.split("\n")) {
       const paragraph = element("p");
       for (const chunk of line.split(/(\[PMID:\d+\])/g)) {
         const source = refs.get(chunk);
         if (source) {
           cited.add(source);
-          const link = element("a", chunk);
+          const link = element("a", chunk, "citation");
           link.href = source.url;
           link.target = "_blank";
           link.rel = "noopener noreferrer";
@@ -103,39 +141,61 @@ function mountEvidence(container) {
           paragraph.append(document.createTextNode(chunk));
         }
       }
-      answer.append(paragraph);
+      node.append(paragraph);
     }
-    answer.hidden = false;
     return Array.from(cited);
+  }
+
+  function newTurn(text) {
+    const turn = element("article", null, "turn");
+    turn.append(element("p", text, "turn-question"));
+    const body = element("div", null, "turn-body");
+    body.append(element("p", "Working…", "note turn-status"));
+    turn.append(body);
+    thread.append(turn);
+    turn.scrollIntoView({block: "nearest"});
+    return {turn, body};
   }
 
   async function ask(mode) {
     if (!context) return;
+    const asked = question.value.trim();
     const current = ++version;
-    answer.replaceChildren();
-    answer.hidden = true;
-    renderEvidence(sources, []);
+    const {body} = newTurn(asked || "Evidence for this prediction");
     form.querySelectorAll("button").forEach((button) => { button.disabled = true; });
-    status.textContent = mode === "generate" ? "Generating a cited summary…" : "Searching the literature…";
+    status.textContent = mode === "generate" ? "Generating a cited answer…" : "Searching the literature…";
     try {
       const data = await api("/api/evidence", {
         method: "POST", headers: {"Content-Type": "application/json"},
-        body: JSON.stringify({...context, question: question.value.trim(), mode}),
+        body: JSON.stringify({
+          ...context, question: asked, mode, history,
+          scope_source: form.elements.scope_source.value,
+          topic: form.elements.topic.value,
+          limit: Number(form.elements.limit.value),
+        }),
       });
       if (current !== version) return;
       scope.textContent = data.scope;
+      body.replaceChildren();
+      const papers = element("div", null, "turn-sources");
       if (data.mode === "generate") {
-        const cited = showSummary(data.explanation, data.evidence);
-        renderEvidence(sources, cited, "Papers cited in this explanation");
-        status.textContent = "";
+        const cited = citedAnswer(body, data.explanation, data.evidence);
+        renderEvidence(papers, cited.length ? cited : data.evidence, "Papers cited");
+        history = [...history, {question: asked, answer: data.explanation}].slice(-6);
       } else {
-        renderEvidence(sources, data.evidence, "Matching papers");
-        status.textContent = data.notice || (data.mode === "no_match"
-          ? "No matching papers. Try one of the suggested questions."
-          : "");
+        renderEvidence(papers, data.evidence, "Matching papers");
       }
+      body.append(papers);
+      if (data.notice || data.mode === "no_match") {
+        body.append(element("p", data.notice || "No matching papers. Try another question or widen the topic filter.", "note"));
+      }
+      clear.hidden = thread.childElementCount === 0;
+      status.textContent = "";
     } catch (error) {
-      if (current === version) status.textContent = error.message;
+      if (current === version) {
+        body.replaceChildren(element("p", error.message, "note"));
+        status.textContent = "";
+      }
     } finally {
       if (current === version) form.querySelectorAll("button").forEach((button) => { button.disabled = false; });
     }
@@ -146,6 +206,13 @@ function mountEvidence(container) {
     ask("generate");
   });
   retrieve.addEventListener("click", () => ask("retrieve"));
+  clear.addEventListener("click", () => {
+    history = [];
+    thread.replaceChildren();
+    clear.hidden = true;
+    question.value = "";
+    question.focus();
+  });
   for (const button of form.querySelectorAll("[data-question]")) {
     button.addEventListener("click", () => {
       question.value = button.dataset.question;
@@ -158,14 +225,23 @@ function mountEvidence(container) {
     reset(nextContext, references = []) {
       version += 1;
       context = nextContext;
+      history = [];
       question.value = "";
       form.hidden = !context;
       form.querySelectorAll("button").forEach((button) => { button.disabled = false; });
+      clear.hidden = true;
       scope.hidden = !context;
-      answer.replaceChildren();
-      answer.hidden = true;
       status.textContent = "";
-      renderEvidence(sources, references, "Matching papers");
+      thread.replaceChildren();
+      if (context && references.length) {
+        const turn = element("article", null, "turn");
+        const body = element("div", null, "turn-body");
+        const papers = element("div", null, "turn-sources");
+        renderEvidence(papers, references, "Starting points for this prediction");
+        body.append(papers);
+        turn.append(body);
+        thread.append(turn);
+      }
       updateAvailability();
     },
   };
@@ -370,6 +446,7 @@ selectView();
 
 api("/api/cases").then((data) => {
   liveEnabled = data.live_generation;
+  library = data.library;
   for (const row of data.cases) {
     const option = element("option");
     option.value = row.model_id;

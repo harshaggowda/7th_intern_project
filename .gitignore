@@ -1,0 +1,29 @@
+# Python environment
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.demo_ready
+
+# Packaged release archives
+*.zip
+
+# Generated at runtime: the embedding cache is rebuilt from data/corpus.json
+# whenever the corpus changes, and needs an API key either way.
+data/embeddings.npz
+
+# Benchmark run outputs (regenerate with nutlin_benchmark.py / nutlin_regression.py)
+benchmark_output/
+regression_output/
+
+# Source datasets are too large for GitHub and are licensed from their providers.
+# Download Cell Model Passports RNA and the GDSC2 workbook separately.
+*.xlsx
+rna.csv
+Nutlin3a_Merged_Dataset.csv
+
+# Editor and OS noise
+.vscode/
+.idea/
+Thumbs.db
+desktop.ini

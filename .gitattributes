@@ -1,0 +1,20 @@
+# Normalize all text to LF in the repository; Windows checkouts still get CRLF
+# where the platform expects it. Keeps diffs free of line-ending noise.
+* text=auto eol=lf
+
+*.py   text eol=lf
+*.js   text eol=lf
+*.css  text eol=lf
+*.html text eol=lf
+*.json text eol=lf
+*.csv  text eol=lf
+*.md   text eol=lf
+
+# Windows launcher must keep CRLF to run correctly
+*.bat text eol=crlf
+
+# Binary payloads
+*.joblib binary
+*.npz    binary
+*.zip    binary
+*.xlsx   binary

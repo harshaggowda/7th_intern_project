@@ -106,3 +106,28 @@ footer { margin: 0 auto; max-width: 1240px; padding: 0 34px 25px; color: var(--m
   .intro { padding-top: 25px; }
   .panel { padding: 16px; }
 }
+
+/* Literature assistant: library meta, conversation thread, scored sources */
+.library-meta { font-size: .78rem; color: var(--muted); margin: 0 0 10px; padding: 6px 9px; background: #eef4f2; border: 1px solid #dbe8e3; border-radius: 7px; }
+.literature-controls { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 11px; }
+.literature-controls label { font-size: .78rem; color: var(--muted); display: flex; flex-direction: column; gap: 4px; }
+.literature-controls select { font: inherit; font-size: .82rem; padding: 5px 7px; border: 1px solid #b8cdc7; border-radius: 6px; background: #fff; color: var(--ink); }
+.literature-thread { display: flex; flex-direction: column; gap: 12px; margin-bottom: 13px; max-height: 560px; overflow-y: auto; }
+.literature-thread:empty { display: none; }
+.turn { border: 1px solid var(--line); border-radius: 9px; padding: 11px 12px; background: var(--paper); }
+.turn-question { font-size: .89rem; font-weight: 650; margin: 0 0 8px; padding-left: 9px; border-left: 3px solid var(--accent); }
+.turn-body > p { font-size: .89rem; margin: 6px 0 0; }
+.turn-body > p:first-child { margin-top: 0; }
+.turn-status { font-style: italic; }
+.turn-sources { margin-top: 11px; }
+.turn-sources:empty { display: none; }
+.turn-sources h3 { font-size: .8rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 0 0 7px; }
+a.citation { font-size: .78rem; font-weight: 650; white-space: nowrap; }
+.badge { display: inline-block; margin-left: 6px; padding: 1px 6px; border-radius: 99px; background: #e6f1ed; color: #245446; font-size: .68rem; font-weight: 650; }
+.badge.live { background: #fdf0dc; color: #7a4e10; }
+.score { display: flex; align-items: center; gap: 7px; margin-top: 5px; }
+.score-fill { height: 5px; border-radius: 99px; background: linear-gradient(90deg, #6fc3aa, var(--accent)); min-width: 4px; }
+.score-label { font-size: .7rem; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.evidence-list details.abstract { margin-top: 5px; }
+.evidence-list details.abstract summary { font-size: .76rem; color: var(--accent-dark); cursor: pointer; }
+.evidence-list details.abstract p { margin-top: 5px; }

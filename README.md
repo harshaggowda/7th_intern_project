@@ -41,7 +41,39 @@ The refit uses the included tuning tables from the reported benchmarks. After ch
 
 ## AI explanations and cited papers
 
-The **Literature assistant** works on held-out cases and uploaded predictions. It searches 12 curated PubMed summaries locally using TF-IDF and retrieves up to three matching sources per question. The paper collection is in `data/literature.json`.
+The **Literature assistant** works on held-out cases and uploaded predictions. It searches a local library of **201 papers** — 12 hand-written curated summaries plus 189 PubMed abstracts harvested across four topics (drug mechanism, resistance biology, expression-based prediction, pharmacogenomic resources). The library is in `data/corpus.json`; the curated entries stay pinned in `data/literature.json`.
+
+### How retrieval works
+
+Each question is scored two ways and the scores are blended (65% dense, 35% lexical):
+
+- **Dense.** Passages are embedded once with `gemini-embedding-001` and cached in `data/embeddings.npz`. The app embeds only the question at query time, so a demo costs one short API call per question.
+- **Lexical.** A TF-IDF index over title, MeSH keywords, and abstract, with bigrams.
+
+Without an API key the assistant falls back to lexical search alone and stays completely offline. The header line above the assistant always states which mode is active.
+
+The embedding cache is keyed to a fingerprint of the corpus, so editing or re-harvesting papers invalidates it automatically. The app rebuilds it in a background thread on startup when a key is present; you can also build it explicitly:
+
+```sh
+python nutlin_retrieval.py --build          # embed and cache the corpus
+python nutlin_retrieval.py --query "why does MDM2 amplification matter"
+```
+
+### Interactive controls
+
+- **Follow-up questions.** Answers accumulate in a thread and the last six turns are sent back as context, so you can ask "and how was that measured?" without restating the question. **Clear thread** starts over.
+- **Search scope.** *Local library* uses the cached corpus. *PubMed, live* queries NCBI E-utilities at question time and returns papers that are **not** in the corpus, tagged with a `live PubMed` badge. If PubMed is unreachable, the app says so and falls back to the local library.
+- **Topic filter** narrows retrieval to one of the four harvest topics or the curated set.
+- **Papers** chooses how many sources to retrieve, from 3 to 8.
+- Every source shows a relevance bar, its topic badge, and an expandable abstract.
+
+### Rebuilding the corpus
+
+```sh
+python build_corpus.py --target 170
+```
+
+This queries PubMed for sixteen topical searches, keeps records with abstracts of at least 350 characters, de-duplicates by PMID, and writes `data/corpus.json`. The curated twelve are always preserved. Re-run `python nutlin_retrieval.py --build` afterwards to refresh the embeddings.
 
 ### Gemini setup on Windows
 
@@ -65,5 +97,7 @@ $env:OPENAI_API_KEY = [PSCredential]::new('api', $secret).GetNetworkCredential()
 $env:OPENAI_MODEL = Read-Host 'Model name enabled for your API account'
 .\START_WINDOWS.bat
 ```
+
+The same key is used for embeddings. On the first launch after a corpus change, the app embeds all 201 passages in the background; the terminal prints `Embedded 201 literature passages for hybrid search.` when the cache is ready. Until then the assistant uses keyword search.
 
 With both providers configured, the app uses Gemini. Clicking **Explain with AI** sends the question, prediction summary, and retrieved passages to the selected API. For a held-out case, the context also contains the public cell-line ID and cancer type. Uploaded RNA values stay local. The app checks the citation IDs in the answer and displays the cited paper titles and PubMed links immediately below it. **Find papers** works locally. If generation is unavailable, the matching papers are displayed. Sample-specific mechanisms remain unverified by the RNA models.

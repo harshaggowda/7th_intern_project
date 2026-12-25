@@ -17,7 +17,8 @@ from flask import Flask, jsonify, request, send_from_directory
 from itsdangerous import BadSignature, URLSafeSerializer
 from urllib.error import URLError
 
-from nutlin_rag import generate_with_llm, generation_settings, retrieve
+from nutlin_rag import generate_with_llm, generation_settings
+from nutlin_retrieval import index as library_index, live_search, retrieve
 from nutlin_regression import regression_values
 
 ROOT = Path(__file__).resolve().parent
@@ -48,15 +49,23 @@ def display_label(value):
     return "More resistant" if value == 1 else "More sensitive"
 
 
-def evidence_for(label, question=""):
-    default_query = {
-        "More resistant": "Nutlin-3a resistance TP53 apoptosis",
-        "More sensitive": "Nutlin-3a sensitivity MDM2 inhibition",
-    }[label]
-    return [
-        {key: item[key] for key in ("id", "title", "reference", "summary", "url")}
-        for item in retrieve(question or default_query)
-    ]
+EVIDENCE_FIELDS = ("id", "title", "reference", "summary", "url")
+EVIDENCE_EXTRAS = ("journal", "year", "topic", "source", "score", "retrieval")
+DEFAULT_QUERIES = {
+    "More resistant": "Nutlin-3a resistance TP53 apoptosis",
+    "More sensitive": "Nutlin-3a sensitivity MDM2 inhibition",
+}
+
+
+def as_reference(item):
+    record = {key: item.get(key, "") for key in EVIDENCE_FIELDS}
+    record.update({key: item.get(key) for key in EVIDENCE_EXTRAS})
+    return record
+
+
+def evidence_for(label, question="", *, limit=4, topic=None):
+    hits = retrieve(question or DEFAULT_QUERIES[label], limit=limit, topic=topic)
+    return [as_reference(item) for item in hits]
 
 
 def live_available():
@@ -73,7 +82,13 @@ def cases():
     return jsonify({
         "cases": CASES.reset_index()[["model_id", "cancer_type"]].to_dict("records"),
         "live_generation": live_available(),
+        "library": library_index().stats(),
     })
+
+
+@app.get("/api/library")
+def library():
+    return jsonify(**library_index().stats(), live_generation=live_available())
 
 
 @app.get("/api/cases/<model_id>")
@@ -102,8 +117,17 @@ def explanation():
     token = body.get("prediction_context")
     question = body.get("question", "")
     mode = body.get("mode", "retrieve")
+    topic = body.get("topic") or None
+    scope = body.get("scope_source", "local")
+    history = body.get("history") if isinstance(body.get("history"), list) else []
+    try:
+        limit = min(8, max(2, int(body.get("limit", 4))))
+    except (TypeError, ValueError):
+        limit = 4
     if not isinstance(question, str) or len(question) > 250 or mode not in ("retrieve", "generate"):
         return jsonify(error="Use a question of up to 250 characters and a supported evidence mode."), 400
+    if scope not in ("local", "pubmed") or (topic is not None and not isinstance(topic, str)):
+        return jsonify(error="Use a supported literature scope and topic filter."), 400
     question = question.strip()
     if isinstance(model_id, str) and not token:
         if model_id not in CASES.index:
@@ -122,24 +146,36 @@ def explanation():
     else:
         return jsonify(error="Select a held-out case or run an RNA prediction first."), 400
     facts["drug"] = "Nutlin-3a (-)"
-    evidence = evidence_for(facts["prediction"], question)
-    result = {"evidence": evidence, "scope": EVIDENCE_LIMIT}
+    notices = []
+    evidence = []
+    if scope == "pubmed":
+        evidence, notice = live_search(question or DEFAULT_QUERIES[facts["prediction"]], limit=limit)
+        evidence = [as_reference(item) for item in evidence]
+        if notice:
+            notices.append(notice)
     if not evidence:
-        return jsonify(**result, mode="no_match")
+        evidence = evidence_for(facts["prediction"], question, limit=limit, topic=topic)
+    result = {"evidence": evidence, "scope": EVIDENCE_LIMIT, "retrieval": library_index().stats()["retrieval"]}
+    if not evidence:
+        return jsonify(**result, mode="no_match", notice=" ".join(notices))
     if mode == "retrieve":
-        return jsonify(**result, mode="retrieve")
+        return jsonify(**result, mode="retrieve", notice=" ".join(notices))
     if not live_available():
-        return jsonify(**result, mode="retrieve", notice="Connect a Gemini or OpenAI API key to generate an explanation. The matching papers are below.")
+        notices.append("Connect a Gemini or OpenAI API key to generate an explanation. The matching papers are below.")
+        return jsonify(**result, mode="retrieve", notice=" ".join(notices))
     try:
         answer = generate_with_llm(
             None, facts, evidence,
             question=question or "What published evidence helps interpret this prediction?",
+            history=history,
         )
     except SystemExit as error:
-        return jsonify(**result, mode="retrieve", notice=f"{error} The matching papers are below.")
+        notices.append(f"{error} The matching papers are below.")
+        return jsonify(**result, mode="retrieve", notice=" ".join(notices))
     except (URLError, TimeoutError, ValueError, TypeError, KeyError, AttributeError, IndexError):
-        return jsonify(**result, mode="retrieve", notice="The AI explanation is unavailable. The matching papers are below.")
-    return jsonify(**result, mode="generate", explanation=answer)
+        notices.append("The AI explanation is unavailable. The matching papers are below.")
+        return jsonify(**result, mode="retrieve", notice=" ".join(notices))
+    return jsonify(**result, mode="generate", explanation=answer, notice=" ".join(notices))
 
 
 @app.get("/api/benchmarks")
@@ -220,6 +256,24 @@ def predict():
     )
 
 
+def warm_dense_index():
+    """Embed the corpus once in the background when an API key is configured."""
+    from nutlin_retrieval import embedding_settings
+
+    store = library_index()
+    if store.dense_ready or embedding_settings() is None:
+        return
+
+    def build():
+        try:
+            count = store.build_dense()
+            print(f"Embedded {count} literature passages for hybrid search.", flush=True)
+        except Exception as error:  # noqa: BLE001 - never block app startup
+            print(f"Hybrid search unavailable, using keyword search: {error}", flush=True)
+
+    threading.Thread(target=build, daemon=True).start()
+
+
 @app.errorhandler(413)
 def upload_limit(error):
     return jsonify(error="The expression CSV must be smaller than 2 MB."), 413
@@ -233,4 +287,7 @@ if __name__ == "__main__":
         launcher = threading.Timer(1, webbrowser.open, args=("http://127.0.0.1:8050",))
         launcher.daemon = True
         launcher.start()
+    stats = library_index().stats()
+    print(f"Literature library: {stats['papers']} papers · {stats['retrieval']} retrieval", flush=True)
+    warm_dense_index()
     app.run(host="127.0.0.1", port=8050, debug=False)
