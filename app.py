@@ -344,9 +344,13 @@ def warm_dense_index():
 
     EMBED_STATE.update(state="building", detail=f"Embedding {len(store.entries)} passages…")
 
+    def note(message):
+        EMBED_STATE.update(state="building", detail=message)
+        print(f"  embeddings: {message}", flush=True)
+
     def build():
         try:
-            count = store.build_dense()
+            count = store.build_dense(progress=note)
             message = f"Embedded {count} literature passages for hybrid search."
             EMBED_STATE.update(state="ready", detail=message)
             print(message, flush=True)
@@ -356,6 +360,15 @@ def warm_dense_index():
             print(f"Hybrid search unavailable, using keyword search. {detail}", flush=True)
 
     threading.Thread(target=build, daemon=True).start()
+
+
+@app.post("/api/library/rebuild")
+def rebuild_library():
+    """Retry the embedding build without restarting the app."""
+    if EMBED_STATE.get("state") == "building":
+        return jsonify(**dict(EMBED_STATE), started=False)
+    warm_dense_index()
+    return jsonify(**dict(EMBED_STATE), started=EMBED_STATE.get("state") == "building")
 
 
 @app.errorhandler(413)

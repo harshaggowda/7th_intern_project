@@ -28,6 +28,10 @@ DEFAULT_GEMINI_EMBED_MODEL = "gemini-embedding-001"
 DEFAULT_OPENAI_EMBED_MODEL = "text-embedding-3-small"
 EMBED_DIMENSIONS = 768
 BATCH_SIZE = 32
+BATCH_PAUSE = 1.5          # seconds between batches, to stay under per-minute limits
+RETRY_ATTEMPTS = 7
+RETRY_BASE_DELAY = 4.0
+MAX_RETRY_DELAY = 90.0
 
 DENSE_WEIGHT = 0.65
 MIN_SCORE = 0.08
@@ -70,9 +74,14 @@ def embedding_settings(kind="document"):
     return None
 
 
-def embed_texts(texts, *, settings=None, timeout=60):
-    """Embed a list of texts. Raises OSError / ValueError when the API is unusable."""
+def embed_texts(texts, *, settings=None, timeout=60, progress=None):
+    """Embed a list of texts. Raises OSError / ValueError when the API is unusable.
+
+    Free embedding tiers rate-limit aggressively, so 429 and 5xx responses are
+    retried with exponential backoff and the batches are paced apart.
+    """
     import json as _json
+    import time
     from urllib.error import HTTPError
     from urllib.request import Request, urlopen
 
@@ -83,9 +92,35 @@ def embed_texts(texts, *, settings=None, timeout=60):
     headers = {"Authorization": f"Bearer {key}", "Content-Type": "application/json"}
 
     def call(payload):
-        request = Request(url, data=_json.dumps(payload).encode(), headers=headers)
-        with urlopen(request, timeout=timeout) as response:
-            return _json.load(response)
+        """One request, retrying rate limits and transient server errors."""
+        delay = RETRY_BASE_DELAY
+        for attempt in range(RETRY_ATTEMPTS):
+            request = Request(url, data=_json.dumps(payload).encode(), headers=headers)
+            try:
+                with urlopen(request, timeout=timeout) as response:
+                    return _json.load(response)
+            except HTTPError as error:
+                retryable = error.code == 429 or 500 <= error.code < 600
+                if not retryable or attempt == RETRY_ATTEMPTS - 1:
+                    raise _detailed(error)
+                header = (error.headers or {}).get("Retry-After", "")
+                wait = float(header) if header.replace(".", "", 1).isdigit() else delay
+                wait = min(max(wait, 1.0), MAX_RETRY_DELAY)
+                if progress:
+                    progress(f"rate limited ({error.code}); retrying in {wait:.0f}s")
+                time.sleep(wait)
+                delay = min(delay * 2, MAX_RETRY_DELAY)
+        raise RuntimeError("Unreachable retry state.")
+
+    def _detailed(error):
+        """Attach the provider's own message, which explains quota errors."""
+        try:
+            body = error.read().decode("utf-8", "replace")[:300]
+        except Exception:  # noqa: BLE001 - diagnostics only
+            body = ""
+        if body:
+            return HTTPError(error.url, error.code, f"{error.reason}: {body}", error.headers, None)
+        return error
 
     # Providers disagree on whether "dimensions" and a "models/" prefix are accepted,
     # so fall back through the variants rather than failing the whole index build.
@@ -95,7 +130,8 @@ def embed_texts(texts, *, settings=None, timeout=60):
         {"model": f"models/{model}"},
     ]
     vectors = []
-    for start in range(0, len(texts), BATCH_SIZE):
+    batches = range(0, len(texts), BATCH_SIZE)
+    for number, start in enumerate(batches, 1):
         chunk = texts[start:start + BATCH_SIZE]
         body = None
         for position, variant in enumerate(variants):
@@ -109,6 +145,10 @@ def embed_texts(texts, *, settings=None, timeout=60):
             break
         rows = sorted(body["data"], key=lambda item: item.get("index", 0))
         vectors.extend(row["embedding"] for row in rows)
+        if progress:
+            progress(f"embedded {len(vectors)}/{len(texts)} passages")
+        if start + BATCH_SIZE < len(texts):
+            time.sleep(BATCH_PAUSE)
     matrix = np.asarray(vectors, dtype=np.float32)
     norms = np.linalg.norm(matrix, axis=1, keepdims=True)
     return matrix / np.maximum(norms, 1e-9)
@@ -138,11 +178,11 @@ class Index:
             return None
         return matrix if matrix.shape[0] == len(self.entries) else None
 
-    def build_dense(self, *, force=False):
+    def build_dense(self, *, force=False, progress=None):
         """Embed every passage and cache it. Returns the number of vectors stored."""
         if self.dense is not None and not force:
             return self.dense.shape[0]
-        matrix = embed_texts([passage(entry) for entry in self.entries])
+        matrix = embed_texts([passage(entry) for entry in self.entries], progress=progress)
         np.savez_compressed(
             CACHE_PATH, vectors=matrix, fingerprint=np.array(self.fingerprint),
             ids=np.array([entry["id"] for entry in self.entries]),
@@ -406,7 +446,9 @@ def main():
         if embedding_settings() is None:
             raise SystemExit("Set GEMINI_API_KEY (or OPENAI_API_KEY) before building the dense index.")
         print(f"Embedding {len(store.entries)} passages…", flush=True)
-        count = store.build_dense(force=args.force)
+        count = store.build_dense(
+            force=args.force, progress=lambda note: print(f"  {note}", flush=True),
+        )
         print(f"Cached {count} vectors in {CACHE_PATH.name}.")
     if args.query:
         for hit in store.search(args.query, limit=args.limit):
