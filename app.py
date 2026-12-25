@@ -350,8 +350,17 @@ def predict():
         return jsonify(error="Choose an expression CSV file."), 400
     try:
         bundle = load_models()
-    except (FileNotFoundError, RuntimeError):
-        return jsonify(error="The saved models require the package versions listed in requirements.txt."), 503
+    except FileNotFoundError:
+        return jsonify(error="No saved models found. Run train_models.py to build models/nutlin.joblib."), 503
+    except Exception:
+        # A saved estimator can fail to deserialize even when the recorded package
+        # versions match - for instance an XGBoost booster written by another
+        # platform build. XGBoostError subclasses ValueError, so list no types here.
+        app.logger.exception("Could not load models/nutlin.joblib")
+        return jsonify(
+            error="The saved models could not be loaded. Rebuild them with train_models.py "
+                  "using the package versions pinned in requirements.txt."
+        ), 503
     try:
         values = read_expression(profile, bundle["required_genes"])
     except ValueError as error:
